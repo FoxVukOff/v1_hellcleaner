@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V1: ОЧИСТИТЕЛЬ АДА</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Press Start 2P', system-ui;
+            color: #ff4400;
+            user-select: none;
+        }
+        
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        .bar {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 20px;
+            border: 4px solid #ff4400;
+            box-shadow: 0 0 20px #ff0000;
+            font-size: 18px;
+            letter-spacing: 2px;
+        }
+        
+        #health-bar {
+            top: 30px;
+            left: 30px;
+            width: 420px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        #health-fill {
+            height: 28px;
+            background: linear-gradient(90deg, #ff0000, #ff8800);
+            box-shadow: 0 0 30px #ff0000;
+            transition: width 0.2s;
+        }
+        
+        #score {
+            top: 30px;
+            right: 30px;
+        }
+        
+        #weapon-info {
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 12px 30px;
+        }
+        
+        .weapon-slot {
+            padding: 8px 20px;
+            border: 3px solid #00ffff;
+            background: rgba(0, 255, 255, 0.1);
+            transition: all 0.2s;
+            min-width: 180px;
+            text-align: center;
+        }
+        
+        .weapon-slot.active {
+            border-color: #ffff00;
+            box-shadow: 0 0 30px #ffff00;
+            transform: scale(1.1);
+        }
+        
+        #game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(20, 0, 0, 0.95);
+            border: 8px solid #ff0000;
+            padding: 40px 60px;
+            text-align: center;
+            box-shadow: 0 0 80px #ff0000;
+            display: none;
+        }
+        
+        h1 {
+            font-size: 52px;
+            margin: 0 0 20px 0;
+            text-shadow: 0 0 40px #ff0000;
+            animation: hellpulse 1.5s infinite;
+        }
+        
+        @keyframes hellpulse {
+            0% { text-shadow: 0 0 20px #ff0000; }
+            50% { text-shadow: 0 0 60px #ff8800; }
+            100% { text-shadow: 0 0 20px #ff0000; }
+        }
+        
+        button {
+            font-family: 'Press Start 2P', system-ui;
+            background: #ff0000;
+            color: #fff;
+            border: none;
+            padding: 18px 40px;
+            font-size: 22px;
+            margin-top: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 30px #ff8800;
+            transition: all 0.2s;
+        }
+        
+        button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 50px #ffff00;
+        }
+        
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 2px,
+                rgba(255, 68, 0, 0.08) 2px,
+                rgba(255, 68, 0, 0.08) 4px
+            );
+            pointer-events: none;
+            z-index: 20;
+            animation: scan 4s linear infinite;
+        }
+
+        #intro-screen,
+        #game-over {
+            pointer-events: auto;
+        }
+
+        #intro-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            color: #ff4400;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .intro-line {
+            font-size: 42px;
+            margin: 18px 0;
+            opacity: 0;
+            text-shadow: 0 0 30px #ff0000;
+            transition: all 1.2s ease-out;
+            letter-spacing: 4px;
+        }
+
+        .intro-line.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .intro-line.small {
+            font-size: 28px;
+            color: #ffcc88;
+            margin: 12px 0;
+        }
+
+        /* НОВЫЙ КРЕДИТ */
+        #credit {
+            position: absolute;
+            bottom: 100px;
+            right: 40px;
+            background: rgba(10, 0, 0, 0.75);
+            padding: 10px 24px;
+            border: 3px solid #ffff00;
+            box-shadow: 0 0 25px #ffff00;
+            font-size: 15px;
+            color: #ffff00;
+            text-shadow: 0 0 15px #ffff00;
+            letter-spacing: 3px;
+            opacity: 0;
+            transition: opacity 1.8s ease-in-out, transform 1.8s ease-in-out;
+            pointer-events: none;
+            z-index: 30;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <div id="ui">
+        <!-- HEALTH -->
+        <div id="health-bar" class="bar">
+            <div style="color:#ffff00; font-size:22px;">V1</div>
+            <div style="flex:1; background:#111; height:28px; border:2px solid #ffff00; overflow:hidden;">
+                <div id="health-fill" style="width:100%; height:100%;"></div>
+            </div>
+            <div id="health-text" style="color:#ffff00; font-size:22px; min-width:80px; text-align:right;">280 / 280</div>
+        </div>
+        
+        <!-- SCORE & WAVE -->
+        <div id="score" class="bar">
+            <span style="color:#ffff00;">СЧЁТ:</span> 
+            <span id="score-value" style="color:#00ffff;">000000</span><br>
+            <span style="color:#ffff00; font-size:14px;">ВОЛНА: </span>
+            <span id="wave-value" style="color:#ff8800;">01</span>
+        </div>
+        
+        <!-- WEAPONS (скрыто до подбора револьвера) -->
+        <div id="weapon-info" class="bar" style="display: none;">
+            <div class="weapon-slot active" id="slot-1">
+                <span style="color:#ffff00;">1</span><br>
+                РЕВОЛЬВЕР
+            </div>
+            <div class="weapon-slot" id="slot-2">
+                <span style="color:#ff4400;">2</span><br>
+                ДРОБОВИК
+            </div>
+            <div class="weapon-slot" id="slot-3">
+                <span style="color:#00ffff;">3</span><br>
+                МИНИГАН
+            </div>
+        </div>
+        
+        <!-- GAME OVER -->
+        <div id="game-over">
+            <h1>АД ПОБЕДИЛ</h1>
+            <p style="font-size:24px; margin:20px 0; color:#ffff00;">РОБОТ V1 УНИЧТОЖЕН</p>
+            <p id="final-score" style="font-size:28px; color:#00ffff;"></p>
+            <button onclick="restartGame()">ПЕРЕЗАПУСТИТЬ ОЧИСТКУ</button>
+            <div style="margin-top:30px; font-size:14px; opacity:0.6;">НАЖМИТЕ ESC ЧТОБЫ ВЫЙТИ В МЕНЮ</div>
+        </div>
+        
+        <!-- ВСТУПЛЕНИЕ -->
+        <div id="intro-screen">
+            <div id="intro-frame-1">
+                <div class="intro-line" id="line-1">ЧЕЛОВЕЧЕСТВО ВЫМЕРЛО</div>
+                <div class="intro-line" id="line-2" style="margin-top:60px;">КРОВЬ — ЭТО ТОПЛИВО</div>
+                <div class="intro-line" id="line-3" style="margin-top:60px;">АД ПОЛОН</div>
+            </div>
+            
+            <div id="intro-frame-2" style="display:none; flex-direction:column; align-items:center;">
+                <div style="font-size:28px; color:#00ffff; margin-bottom:30px;">АЙДИ: <span style="color:#ffff00;">V1</span></div>
+                <div style="font-size:28px; color:#00ffff;">ТЕКУЩЕЕ ЗАДАНИЕ:</div>
+                <div style="font-size:42px; color:#ffcc88; margin-top:20px; text-shadow:0 0 40px #ffff00;">НАЙТИ ОРУЖИЕ</div>
+            </div>
+            
+            <div style="position:absolute; bottom:60px; font-size:16px; opacity:0.6; letter-spacing:3px;">
+                НАЖМИТЕ ЛЮБУЮ КЛАВИШУ ДЛЯ ПРОПУСКА
+            </div>
+        </div>
+        
+        <!-- КРЕДИТ (появляется после старта игры, когда игрок + пьедестал уже видны) -->
+        <div id="credit">ИГРА СДЕЛАНА FOXVUK'ОМ</div>
+        
+        <div class="scanlines"></div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas')
+        const ctx = canvas.getContext('2d', { alpha: true })
+        
+        let WIDTH = 0
+        let HEIGHT = 0
+        
+        function resize() {
+            WIDTH = window.innerWidth
+            HEIGHT = window.innerHeight
+            canvas.width = WIDTH
+            canvas.height = HEIGHT
+        }
+        
+        // ======================= ИГРОВЫЕ ПЕРЕМЕННЫЕ =======================
+        let player = {
+            x: 0,
+            y: 0,
+            radius: 32,
+            speed: 8.5,
+            health: 280,
+            maxHealth: 280,
+            angle: 0,
+            invincible: 0
+        }
+        
+        let pedestalX = 0
+        let pedestalY = 0
+        let pickedUp = false
+        
+        let weapons = [
+            { id: 0, name: "РЕВОЛЬВЕР", color: "#ffff00", damage: 48, speed: 23, fireRate: 165, count: 1, spread: 0.05, size: 12, lastFired: 0, trail: true },
+            { id: 1, name: "ДРОБОВИК", color: "#ff4400", damage: 26, speed: 17, fireRate: 480, count: 8, spread: 0.15, size: 8, lastFired: 0, trail: false },
+            { id: 2, name: "МИНИГАН", color: "#00ffff", damage: 14, speed: 26, fireRate: 38, count: 1, spread: 0.22, size: 9, lastFired: 0, trail: true }
+        ]
+        
+        let currentWeapon = 0
+        
+        let bullets = []
+        let enemies = []
+        let particles = []
+        let powerups = []
+        
+        let keys = {}
+        let mouse = { x: 0, y: 0, pressed: false }
+        
+        let score = 0
+        let wave = 1
+        let killsThisWave = 0
+        let requiredKills = 8
+        let gameRunning = false
+        let gameOverFlag = false
+        let gameState = 'intro'
+        
+        let lastTime = 0
+        let spawnTimer = 0
+        
+        // НОВОЕ: экранная тряска для усиления графики
+        let screenShake = 0
+        
+        // ======================= ЧАСТИЦЫ =======================
+        function createParticles(x, y, count, color, sizeMin, sizeMax, speedMin, speedMax, lifeMin, lifeMax, gravity = 0) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2
+                const speed = speedMin + Math.random() * (speedMax - speedMin)
+                particles.push({
+                    x: x, y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    life: lifeMin + Math.random() * (lifeMax - lifeMin),
+                    maxLife: lifeMax,
+                    size: sizeMin + Math.random() * (sizeMax - sizeMin),
+                    color: color,
+                    gravity: gravity,
+                    alpha: 1
+                })
+            }
+        }
+        
+        // УСИЛЕНАЯ ВЗРЫВЧАТКА + ТРЯСКА
+        function createExplosion(x, y, big = false) {
+            const count = big ? 140 : 65
+            const power = big ? 18 : 10
+            createParticles(x, y, count, '#ff4400', 7, 18, 4, power, 25, 60)
+            createParticles(x, y, Math.floor(count / 1.6), '#ffff00', 3, 14, 7, power + 8, 18, 42)
+            createParticles(x, y, 35, '#550000', 9, 26, 1, 5, 40, 90, 0.22)
+            // доп. кровавые частицы для сочности
+            createParticles(x, y, big ? 32 : 14, '#aa0000', 6, 15, 3, 11, 28, 65)
+            
+            // ТРЯСКА ЭКРАНА
+            screenShake = big ? 26 : 13
+        }
+        
+        // ======================= СПАВН ВРАГОВ =======================
+        function spawnEnemy() {
+            const side = Math.floor(Math.random() * 4)
+            let ex, ey
+            const offset = 60 + Math.random() * 80
+            if (side === 0) { ex = Math.random() * WIDTH; ey = -offset }
+            else if (side === 1) { ex = WIDTH + offset; ey = Math.random() * HEIGHT }
+            else if (side === 2) { ex = Math.random() * WIDTH; ey = HEIGHT + offset }
+            else { ex = -offset; ey = Math.random() * HEIGHT }
+            
+            const scale = 1 + (wave - 1) * 0.12
+            enemies.push({
+                x: ex, y: ey,
+                radius: 24 * scale,
+                speed: 2.8 + wave * 0.35,
+                health: 48 + wave * 22,
+                damage: 14 + Math.floor(wave * 1.5),
+                angle: 0
+            })
+        }
+        
+        // ======================= ПЬЕДЕСТАЛ (усиленное свечение) =======================
+        function drawPedestal() {
+            ctx.save()
+            ctx.translate(pedestalX, pedestalY)
+            
+            // основание
+            ctx.shadowBlur = pickedUp ? 35 : 110
+            ctx.shadowColor = '#ffff00'
+            ctx.fillStyle = '#663300'
+            ctx.fillRect(-45, 35, 90, 30)
+            
+            // колонна
+            ctx.fillStyle = '#aa5500'
+            ctx.fillRect(-22, -45, 44, 80)
+            
+            // верхняя платформа
+            ctx.fillStyle = '#ddaa00'
+            ctx.fillRect(-52, -62, 104, 22)
+            
+            // УСИЛЕННОЕ СВЕЧЕНИЕ ПЛАТФОРМЫ
+            ctx.shadowBlur = 160
+            ctx.shadowColor = '#ffff88'
+            ctx.globalAlpha = 0.35
+            ctx.fillStyle = '#ffff00'
+            ctx.fillRect(-58, -68, 116, 32)
+            ctx.globalAlpha = 1
+            
+            // ОРУЖИЕ НА ПЬЕДЕСТАЛЕ
+            if (!pickedUp) {
+                ctx.shadowBlur = 140
+                ctx.shadowColor = '#ffff88'
+                ctx.fillStyle = '#ffff00'
+                ctx.beginPath()
+                ctx.arc(0, -78, 24, 0, Math.PI * 2)
+                ctx.fill()
+                
+                ctx.shadowBlur = 0
+                ctx.fillStyle = '#222222'
+                ctx.fillRect(-18, -90, 36, 9)
+                ctx.fillRect(12, -88, 12, 5)
+            }
+            
+            ctx.restore()
+            
+            if (!pickedUp) {
+                ctx.shadowBlur = 30
+                ctx.shadowColor = '#ffff00'
+                ctx.fillStyle = '#ffff00'
+                ctx.font = 'bold 19px Press Start 2P'
+                ctx.textAlign = 'center'
+                ctx.fillText('РЕВОЛЬВЕР V1', pedestalX, pedestalY - 125)
+            }
+        }
+        
+        // ======================= ВСТУПЛЕНИЕ =======================
+        function startIntroSequence() {
+            const introScreen = document.getElementById('intro-screen')
+            introScreen.style.display = 'flex'
+            
+            const frame1 = document.getElementById('intro-frame-1')
+            const frame2 = document.getElementById('intro-frame-2')
+            
+            setTimeout(() => document.getElementById('line-1').classList.add('visible'), 400)
+            setTimeout(() => document.getElementById('line-2').classList.add('visible'), 1800)
+            setTimeout(() => document.getElementById('line-3').classList.add('visible'), 3200)
+            
+            setTimeout(() => {
+                frame1.style.transition = 'opacity 1s'
+                frame1.style.opacity = '0'
+                setTimeout(() => {
+                    frame1.style.display = 'none'
+                    frame2.style.display = 'flex'
+                    frame2.style.opacity = '1'
+                }, 900)
+            }, 6200)
+            
+            setTimeout(() => {
+                introScreen.style.transition = 'opacity 1.4s'
+                introScreen.style.opacity = '0'
+                setTimeout(() => {
+                    introScreen.style.display = 'none'
+                    startGame()
+                }, 1400)
+            }, 10800)
+            
+            const skip = (e) => {
+                if (gameState === 'intro') {
+                    introScreen.style.display = 'none'
+                    document.removeEventListener('keydown', skip)
+                    startGame()
+                }
+            }
+            document.addEventListener('keydown', skip)
+        }
+        
+        // ======================= ОСНОВНЫЕ ФУНКЦИИ =======================
+        function startGame() {
+            gameState = 'game'
+            resetGame()
+            gameRunning = true
+            lastTime = Date.now()
+            
+            // КРЕДИТ: показывается через 2 секунды после старта (когда игрок + пьедестал уже на экране)
+            setTimeout(() => {
+                const creditEl = document.getElementById('credit')
+                creditEl.style.opacity = '1'
+                creditEl.style.transform = 'translateY(0)'
+                setTimeout(() => {
+                    creditEl.style.opacity = '0'
+                }, 5200)
+            }, 2200)
+            
+            requestAnimationFrame(gameLoop)
+        }
+        
+        function resetGame() {
+            player.x = WIDTH * 0.22
+            player.y = HEIGHT * 0.65
+            player.health = player.maxHealth
+            score = 0
+            wave = 1
+            killsThisWave = 0
+            requiredKills = 8
+            bullets = []
+            enemies = []
+            particles = []
+            powerups = []
+            pickedUp = false
+            gameOverFlag = false
+            spawnTimer = 0
+            currentWeapon = 0
+            screenShake = 0
+            
+            pedestalX = WIDTH * 0.72
+            pedestalY = HEIGHT * 0.48
+            
+            document.getElementById('weapon-info').style.display = 'none'
+            
+            document.getElementById('health-fill').style.width = '100%'
+            document.getElementById('health-text').textContent = '280 / 280'
+            document.getElementById('score-value').textContent = '000000'
+            document.getElementById('wave-value').textContent = '01'
+        }
+        
+        function restartGame() {
+            document.getElementById('game-over').style.display = 'none'
+            resetGame()
+            gameRunning = true
+            lastTime = Date.now()
+            requestAnimationFrame(gameLoop)
+        }
+        
+        function update() {
+            if (!gameRunning || gameState !== 'game') return
+            
+            // ДВИЖЕНИЕ
+            let dx = 0, dy = 0
+            const k = keys
+            if (k['w'] || k['ц']) dy -= 1
+            if (k['s'] || k['ы']) dy += 1
+            if (k['a'] || k['ф']) dx -= 1
+            if (k['d'] || k['в']) dx += 1
+            
+            if (dx !== 0 || dy !== 0) {
+                const len = Math.hypot(dx, dy)
+                dx /= len
+                dy /= len
+                player.x += dx * player.speed
+                player.y += dy * player.speed
+            }
+            
+            player.x = Math.max(player.radius, Math.min(WIDTH - player.radius, player.x))
+            player.y = Math.max(player.radius, Math.min(HEIGHT - player.radius, player.y))
+            
+            // ПРИЦЕЛ
+            const mx = mouse.x - player.x
+            const my = mouse.y - player.y
+            player.angle = Math.atan2(my, mx)
+            
+            // СТРЕЛЬБА
+            if (pickedUp) {
+                const weapon = weapons[currentWeapon]
+                const now = Date.now()
+                if (mouse.pressed && now - weapon.lastFired > weapon.fireRate) {
+                    weapon.lastFired = now
+                    const half = (weapon.count - 1) / 2
+                    for (let i = 0; i < weapon.count; i++) {
+                        const spread = (i - half) * weapon.spread
+                        const angle = player.angle + spread
+                        bullets.push({
+                            x: player.x + Math.cos(player.angle) * 30,
+                            y: player.y + Math.sin(player.angle) * 30,
+                            vx: Math.cos(angle) * weapon.speed,
+                            vy: Math.sin(angle) * weapon.speed,
+                            damage: weapon.damage,
+                            size: weapon.size,
+                            color: weapon.color,
+                            life: 95,
+                            trail: !!weapon.trail
+                        })
+                    }
+                    
+                    // УСИЛЕННЫЙ ДУЛЬНЫЙ ВСПЫШКА (новое)
+                    const muzzleX = player.x + Math.cos(player.angle) * 38
+                    const muzzleY = player.y + Math.sin(player.angle) * 38
+                    createParticles(muzzleX, muzzleY, 11, weapon.color, 4, 10, 2, 14, 5, 13)
+                    
+                    if (weapon.id === 2) createParticles(player.x, player.y, 14, '#00ffff', 3, 9, 2, 8, 6, 15)
+                }
+            }
+            
+            // ПУЛИ
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i]
+                b.x += b.vx
+                b.y += b.vy
+                b.life--
+                if (b.life <= 0 || b.x < -50 || b.x > WIDTH + 50 || b.y < -50 || b.y > HEIGHT + 50) {
+                    bullets.splice(i, 1)
+                    continue
+                }
+                if (b.trail && Math.random() < 0.8) {
+                    createParticles(b.x - b.vx * 0.65, b.y - b.vy * 0.65, 1, b.color, 3, 8, 0, 0, 7, 16)
+                }
+            }
+            
+            // ПОДБОР ОРУЖИЯ
+            if (!pickedUp) {
+                const dist = Math.hypot(player.x - pedestalX, player.y - pedestalY)
+                if (dist < 88) {
+                    pickedUp = true
+                    createExplosion(pedestalX, pedestalY, true)
+                    createParticles(pedestalX, pedestalY, 95, '#ffff00', 13, 30, 7, 20, 35, 80)
+                    document.getElementById('weapon-info').style.display = 'flex'
+                    for (let i = 0; i < 8; i++) spawnEnemy()
+                }
+            }
+            
+            // СПАВН И ВРАГИ
+            if (pickedUp) {
+                spawnTimer++
+                const spawnRate = Math.max(11, 40 - wave * 3.2)
+                if (spawnTimer > spawnRate) {
+                    spawnTimer = 0
+                    const amount = 1 + Math.floor(wave / 4)
+                    for (let i = 0; i < amount; i++) spawnEnemy()
+                }
+                
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    const e = enemies[i]
+                    const dx = player.x - e.x
+                    const dy = player.y - e.y
+                    const dist = Math.hypot(dx, dy) || 1
+                    
+                    e.x += (dx / dist) * e.speed
+                    e.y += (dy / dist) * e.speed
+                    e.angle = Math.atan2(dy, dx)
+                    
+                    if (dist < player.radius + e.radius && player.invincible <= 0) {
+                        player.health -= e.damage
+                        player.invincible = 55
+                        createExplosion(e.x, e.y)
+                        player.x += (dx / dist) * 20
+                        player.y += (dy / dist) * 20
+                        if (player.health <= 0) endGame()
+                    }
+                }
+                
+                // СТОЛКНОВЕНИЯ
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    const b = bullets[i]
+                    for (let j = enemies.length - 1; j >= 0; j--) {
+                        const e = enemies[j]
+                        if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + b.size + 4) {
+                            e.health -= b.damage
+                            bullets.splice(i, 1)
+                            createParticles(b.x, b.y, 18, '#ffff88', 4, 12, 2, 10, 10, 28)
+                            
+                            if (e.health <= 0) {
+                                enemies.splice(j, 1)
+                                score += 120 + wave * 45
+                                killsThisWave++
+                                createExplosion(e.x, e.y, true)
+                                if (Math.random() < 0.24) powerups.push({ x: e.x, y: e.y, type: 'health' })
+                            }
+                            break
+                        }
+                    }
+                }
+                
+                // ВОЛНЫ
+                if (killsThisWave >= requiredKills) {
+                    wave++
+                    killsThisWave = 0
+                    requiredKills = Math.floor(8 + wave * 6.5)
+                    for (let i = 0; i < 4; i++) spawnEnemy()
+                }
+            }
+            
+            // ЧАСТИЦЫ
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i]
+                p.x += p.vx
+                p.y += p.vy
+                p.vy += p.gravity || 0
+                p.life--
+                p.alpha = p.life / p.maxLife
+                if (p.life <= 0) particles.splice(i, 1)
+            }
+            
+            // ПАУЭРАПЫ
+            for (let i = powerups.length - 1; i >= 0; i--) {
+                const p = powerups[i]
+                if (Math.hypot(p.x - player.x, p.y - player.y) < 58) {
+                    player.health = Math.min(player.maxHealth, player.health + 75)
+                    powerups.splice(i, 1)
+                    createParticles(p.x, p.y, 34, '#00ff88', 6, 15, 1, 8, 14, 38)
+                }
+            }
+            
+            if (player.invincible > 0) player.invincible--
+            
+            // UI
+            const healthPercent = Math.max(0, Math.floor((player.health / player.maxHealth) * 100))
+            document.getElementById('health-fill').style.width = healthPercent + '%'
+            document.getElementById('health-text').textContent = Math.floor(player.health) + ' / 280'
+            document.getElementById('score-value').textContent = String(Math.floor(score)).padStart(6, '0')
+            document.getElementById('wave-value').textContent = String(wave).padStart(2, '0')
+            
+            document.querySelectorAll('.weapon-slot').forEach((slot, i) => {
+                slot.classList.toggle('active', i === currentWeapon)
+            })
+            
+            if (player.health <= 0) endGame()
+        }
+        
+        function endGame() {
+            if (gameOverFlag) return
+            gameOverFlag = true
+            gameRunning = false
+            document.getElementById('final-score').innerHTML = `ФИНАЛЬНЫЙ СЧЁТ: <span style="color:#00ffff">${Math.floor(score)}</span><br>ВОЛНА: ${wave}`
+            document.getElementById('game-over').style.display = 'block'
+        }
+        
+        function draw() {
+            if (gameState !== 'game') return
+            
+            // === УСИЛЕННАЯ ТРЯСКА ЭКРАНА ===
+            ctx.save()
+            if (screenShake > 0.6) {
+                const offsetX = Math.random() * screenShake - screenShake / 2
+                const offsetY = Math.random() * screenShake - screenShake / 2
+                ctx.translate(offsetX, offsetY)
+                screenShake *= 0.83
+            }
+            
+            // ТЁМНЫЙ ФОН
+            ctx.fillStyle = pickedUp ? '#140000' : '#050000'
+            ctx.fillRect(0, 0, WIDTH, HEIGHT)
+            
+            // ЛАВА + ТРЕЩИНЫ (усилено)
+            if (pickedUp) {
+                const grad = ctx.createRadialGradient(WIDTH/2, HEIGHT/2, 70, WIDTH/2, HEIGHT/2, Math.max(WIDTH, HEIGHT))
+                grad.addColorStop(0, 'rgba(255, 55, 0, 0.22)')
+                grad.addColorStop(1, 'rgba(90, 0, 0, 0.55)')
+                ctx.fillStyle = grad
+                ctx.fillRect(0, 0, WIDTH, HEIGHT)
+                
+                ctx.strokeStyle = '#ff8800'
+                ctx.lineWidth = 3.2
+                for (let i = 0; i < 13; i++) {
+                    if (Math.random() < 0.42) {
+                        const x = Math.random() * WIDTH
+                        ctx.beginPath()
+                        ctx.moveTo(x, 0)
+                        ctx.quadraticCurveTo(x + 95, HEIGHT * 0.38, x - 135, HEIGHT)
+                        ctx.stroke()
+                    }
+                }
+                // вторая волна трещин (более яркая)
+                ctx.strokeStyle = '#ffdd66'
+                ctx.lineWidth = 1.8
+                for (let i = 0; i < 8; i++) {
+                    if (Math.random() < 0.3) {
+                        const x = Math.random() * WIDTH
+                        ctx.beginPath()
+                        ctx.moveTo(x, HEIGHT)
+                        ctx.quadraticCurveTo(x - 70, HEIGHT * 0.6, x + 110, 0)
+                        ctx.stroke()
+                    }
+                }
+            }
+            
+            // ПЬЕДЕСТАЛ
+            drawPedestal()
+            
+            // ИГРОК (усиленное свечение)
+            ctx.save()
+            ctx.globalAlpha = pickedUp ? 1 : 0.48
+            ctx.translate(player.x, player.y)
+            ctx.rotate(player.angle)
+            
+            // мощное свечение корпуса
+            ctx.shadowBlur = 75
+            ctx.shadowColor = '#00ffff'
+            ctx.globalAlpha = 0.45
+            ctx.fillStyle = '#00aaff'
+            ctx.fillRect(-33, -24, 66, 48)
+            ctx.globalAlpha = 1
+            
+            ctx.shadowBlur = 45
+            ctx.shadowColor = '#00ffff'
+            ctx.fillStyle = '#00aaff'
+            ctx.fillRect(-28, -20, 56, 40)
+            
+            ctx.fillStyle = '#ff4400'
+            ctx.beginPath()
+            ctx.arc(20, 0, 20, 0, Math.PI * 2)
+            ctx.fill()
+            
+            ctx.fillStyle = '#222222'
+            ctx.fillRect(18, -7, 38, 14)
+            ctx.fillStyle = '#111111'
+            ctx.fillRect(-33, -27, 16, 12)
+            ctx.fillRect(-33, 15, 16, 12)
+            
+            ctx.shadowBlur = 28
+            ctx.shadowColor = '#00ffff'
+            ctx.strokeStyle = '#00ffff'
+            ctx.lineWidth = 5
+            ctx.beginPath()
+            ctx.moveTo(-25, -14)
+            ctx.lineTo(15, -14)
+            ctx.stroke()
+            ctx.beginPath()
+            ctx.moveTo(-25, 14)
+            ctx.lineTo(15, 14)
+            ctx.stroke()
+            ctx.restore()
+            
+            // ВРАГИ, ПУЛИ, ЧАСТИЦЫ, ПАУЭРАПЫ
+            if (pickedUp) {
+                // ВРАГИ (усиленное свечение глаз и корпуса)
+                for (let i = 0; i < enemies.length; i++) {
+                    const e = enemies[i]
+                    ctx.save()
+                    ctx.translate(e.x, e.y)
+                    ctx.rotate(e.angle + Math.sin(Date.now() / 110) * 0.18)
+                    ctx.shadowBlur = 34
+                    ctx.shadowColor = '#ff0000'
+                    ctx.fillStyle = '#aa1100'
+                    ctx.beginPath()
+                    ctx.arc(0, 0, e.radius, 0, Math.PI * 2)
+                    ctx.fill()
+                    
+                    ctx.fillStyle = '#ffdd00'
+                    ctx.beginPath()
+                    ctx.moveTo(-e.radius * 0.7, -e.radius * 0.6)
+                    ctx.lineTo(-e.radius * 1.35, -e.radius * 1.45)
+                    ctx.lineTo(-e.radius * 0.4, -e.radius * 0.9)
+                    ctx.fill()
+                    ctx.beginPath()
+                    ctx.moveTo(e.radius * 0.7, -e.radius * 0.6)
+                    ctx.lineTo(e.radius * 1.35, -e.radius * 1.45)
+                    ctx.lineTo(e.radius * 0.4, -e.radius * 0.9)
+                    ctx.fill()
+                    
+                    ctx.shadowBlur = 22
+                    ctx.shadowColor = '#ffff00'
+                    ctx.fillStyle = '#ffff00'
+                    ctx.fillRect(-e.radius * 0.48, -9, 8, 8)
+                    ctx.fillRect(e.radius * 0.32, -9, 8, 8)
+                    ctx.restore()
+                }
+                
+                // ПУЛИ (усиленное свечение)
+                for (let i = 0; i < bullets.length; i++) {
+                    const b = bullets[i]
+                    ctx.save()
+                    ctx.translate(b.x, b.y)
+                    ctx.rotate(Math.atan2(b.vy, b.vx))
+                    ctx.shadowBlur = 42
+                    ctx.shadowColor = b.color
+                    ctx.fillStyle = b.color
+                    ctx.beginPath()
+                    ctx.arc(0, 0, b.size, 0, Math.PI * 2)
+                    ctx.fill()
+                    ctx.restore()
+                }
+            }
+            
+            // ЧАСТИЦЫ
+            ctx.shadowBlur = 0
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i]
+                ctx.globalAlpha = p.alpha * 0.92
+                ctx.fillStyle = p.color
+                ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size)
+            }
+            ctx.globalAlpha = 1
+            
+            // ПАУЭРАПЫ
+            if (pickedUp) {
+                for (let i = 0; i < powerups.length; i++) {
+                    const p = powerups[i]
+                    const pulse = Math.sin(Date.now() / 75) * 5 + 17
+                    ctx.shadowBlur = 42
+                    ctx.shadowColor = '#00ff88'
+                    ctx.fillStyle = '#00ff88'
+                    ctx.beginPath()
+                    ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2)
+                    ctx.fill()
+                    ctx.shadowBlur = 0
+                    ctx.fillStyle = '#ffff00'
+                    ctx.font = 'bold 23px Press Start 2P'
+                    ctx.textAlign = 'center'
+                    ctx.fillText('♥', p.x, p.y + 9)
+                }
+            }
+            
+            // Лёгкая вуаль визора до подбора
+            if (!pickedUp) {
+                ctx.save()
+                ctx.globalAlpha = 0.72
+                ctx.fillStyle = '#000000'
+                ctx.fillRect(0, 0, WIDTH, HEIGHT)
+                ctx.restore()
+            }
+            
+            ctx.restore() // конец тряски экрана
+        }
+        
+        function gameLoop() {
+            update()
+            draw()
+            if (gameRunning) requestAnimationFrame(gameLoop)
+        }
+        
+        // ======================= УПРАВЛЕНИЕ =======================
+        function initControls() {
+            window.addEventListener('resize', resize)
+            resize()
+            
+            document.addEventListener('keydown', e => {
+                keys[e.key.toLowerCase()] = true
+                
+                if (pickedUp) {
+                    if (e.key === '1') currentWeapon = 0
+                    if (e.key === '2') currentWeapon = 1
+                    if (e.key === '3') currentWeapon = 2
+                }
+                
+                if (e.key === 'Escape' && document.getElementById('game-over').style.display === 'block') {
+                    document.getElementById('game-over').style.display = 'none'
+                }
+            })
+            
+            document.addEventListener('keyup', e => {
+                keys[e.key.toLowerCase()] = false
+            })
+            
+            document.addEventListener('mousemove', e => {
+                mouse.x = e.clientX
+                mouse.y = e.clientY
+            })
+            
+            document.addEventListener('mousedown', () => { mouse.pressed = true })
+            document.addEventListener('mouseup', () => { mouse.pressed = false })
+            document.addEventListener('contextmenu', e => e.preventDefault())
+        }
+        
+        // ЗАПУСК
+        window.onload = () => {
+            initControls()
+            startIntroSequence()
+        }
+    </script>
+</body>
+</html>

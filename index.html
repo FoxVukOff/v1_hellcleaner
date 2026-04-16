@@ -351,7 +351,7 @@
             x: 0,
             y: 0,
             radius: 32,
-            speed: 9.2,          // чуть быстрее — легче играть
+            speed: 9.2,
             health: 280,
             maxHealth: 280,
             angle: 0,
@@ -374,7 +374,7 @@
         let enemies = []
         let particles = []
         let powerups = []
-        let spawnIndicators = []   // ← новый массив для визуального индикатора спавна
+        let spawnIndicators = []
         
         let keys = {}
         let mouse = { x: 0, y: 0, pressed: false }
@@ -392,7 +392,6 @@
         
         let screenShake = 0
         
-        // ОПТИМИЗАЦИЯ: лимит частиц
         const MAX_PARTICLES = 420
         
         // ======================= ЧАСТИЦЫ =======================
@@ -413,11 +412,9 @@
                     alpha: 1
                 })
             }
-            // если всё равно перебор — чистим старые
             if (particles.length > MAX_PARTICLES) particles.splice(0, particles.length - MAX_PARTICLES)
         }
         
-        // УСИЛЕНАЯ ВЗРЫВЧАТКА + ТРЯСКА (оптимизировано — меньше частиц)
         function createExplosion(x, y, big = false) {
             const count = big ? 90 : 45
             const power = big ? 18 : 10
@@ -429,7 +426,7 @@
             screenShake = big ? 22 : 11
         }
         
-        // ======================= ИНДИКАТОР СПАВНА ВРАГОВ =======================
+        // ======================= ИНДИКАТОР СПАВНА =======================
         function addSpawnIndicator() {
             const side = Math.floor(Math.random() * 4)
             let ex, ey
@@ -442,7 +439,7 @@
             spawnIndicators.push({
                 x: ex,
                 y: ey,
-                life: 48,      // ≈ 0.8 секунды предупреждения
+                life: 48,
                 maxLife: 48
             })
         }
@@ -538,7 +535,6 @@
             document.addEventListener('keydown', skip)
         }
         
-        // ======================= ГЛАВНОЕ МЕНЮ =======================
         function startGameFromMenu() {
             const mainMenu = document.getElementById('main-menu')
             mainMenu.style.transition = 'opacity 0.9s ease-out'
@@ -551,7 +547,6 @@
             }, 900)
         }
         
-        // ======================= ОСНОВНЫЕ ФУНКЦИИ =======================
         function startGame() {
             gameState = 'game'
             resetGame()
@@ -690,19 +685,28 @@
                     createParticles(pedestalX, pedestalY, 95, '#ffff00', 13, 30, 7, 20, 35, 80)
                     document.getElementById('weapon-info').style.display = 'flex'
                     
-                    // ЛЕГКИЙ СТАРТ: только 5 мобов вместо 8
                     for (let i = 0; i < 5; i++) addSpawnIndicator()
                 }
             }
             
-            // СПАВН + ИНДИКАТОРЫ (оптимизировано + легче)
+            // ======================= НОВЫЙ БАЛАНС СПАВНА =======================
             if (pickedUp) {
                 spawnTimer++
-                const spawnRate = Math.max(18, 55 - wave * 2.8)   // реже спавн — легче
+                
+                // СДЕЛАНО РЕЖЕ И С БАЛАНСОМ
+                // spawnRate теперь гораздо выше (реже спавн)
+                // amount растёт очень медленно
+                // при 110+ врагах спавн полностью останавливается — игрок успевает зачистить
+                const spawnRate = Math.max(42, 110 - wave * 1.8)
+                
                 if (spawnTimer > spawnRate) {
                     spawnTimer = 0
-                    const amount = 1 + Math.floor(wave / 5)      // медленнее рост
-                    for (let i = 0; i < amount; i++) addSpawnIndicator()
+                    
+                    // КАП НА ВРАГОВ — теперь никогда не будет 100+
+                    if (enemies.length < 110) {
+                        const amount = 1 + Math.floor(wave / 10)   // +1 враг каждые 10 волн
+                        for (let i = 0; i < amount; i++) addSpawnIndicator()
+                    }
                 }
                 
                 // ОБРАБОТКА ИНДИКАТОРОВ СПАВНА
@@ -710,14 +714,13 @@
                     const ind = spawnIndicators[i]
                     ind.life--
                     if (ind.life <= 0) {
-                        // РЕАЛЬНЫЙ СПАВН (с облегчёнными параметрами)
                         const scale = 1 + (wave - 1) * 0.08
                         enemies.push({
                             x: ind.x, y: ind.y,
                             radius: 24 * scale,
-                            speed: 2.5 + wave * 0.28,           // медленнее
-                            health: 48 + wave * 18,             // меньше здоровья
-                            damage: 12 + Math.floor(wave * 1.1),// меньше урона
+                            speed: 2.3 + wave * 0.25,           // чуть медленнее
+                            health: 48 + wave * 18,
+                            damage: 12 + Math.floor(wave * 1.1),
                             angle: 0
                         })
                         spawnIndicators.splice(i, 1)
@@ -768,12 +771,13 @@
                     }
                 }
                 
-                // ВОЛНЫ (ещё легче)
+                // ВОЛНЫ
                 if (killsThisWave >= requiredKills) {
                     wave++
                     killsThisWave = 0
                     requiredKills = Math.floor(7 + wave * 5)
-                    for (let i = 0; i < 4; i++) addSpawnIndicator()
+                    // при переходе на новую волну добавляем чуть меньше индикаторов
+                    for (let i = 0; i < 3; i++) addSpawnIndicator()
                 }
             }
             
@@ -833,7 +837,15 @@
                 screenShake *= 0.83
             }
             
-            ctx.fillStyle = pickedUp ? '#140000' : '#050000'
+            // ======================= НОВЫЙ ФОН (пульсирующий красновато-оранжевый) =======================
+            // Убраны все эпилептические линии
+            let baseColor = pickedUp ? '#140000' : '#050000'
+            if (pickedUp) {
+                // Медленный пульс красновато-оранжевого (от ~#1A0500 до ~#2F0F02)
+                const pulse = Math.sin(Date.now() / 1500) * 10 + 22
+                baseColor = `rgb(${Math.floor(pulse)}, ${Math.floor(pulse * 0.35)}, 2)`
+            }
+            ctx.fillStyle = baseColor
             ctx.fillRect(0, 0, WIDTH, HEIGHT)
             
             if (pickedUp) {
@@ -843,33 +855,12 @@
                 ctx.fillStyle = grad
                 ctx.fillRect(0, 0, WIDTH, HEIGHT)
                 
-                ctx.strokeStyle = '#ff8800'
-                ctx.lineWidth = 3.2
-                for (let i = 0; i < 13; i++) {
-                    if (Math.random() < 0.42) {
-                        const x = Math.random() * WIDTH
-                        ctx.beginPath()
-                        ctx.moveTo(x, 0)
-                        ctx.quadraticCurveTo(x + 95, HEIGHT * 0.38, x - 135, HEIGHT)
-                        ctx.stroke()
-                    }
-                }
-                ctx.strokeStyle = '#ffdd66'
-                ctx.lineWidth = 1.8
-                for (let i = 0; i < 8; i++) {
-                    if (Math.random() < 0.3) {
-                        const x = Math.random() * WIDTH
-                        ctx.beginPath()
-                        ctx.moveTo(x, HEIGHT)
-                        ctx.quadraticCurveTo(x - 70, HEIGHT * 0.6, x + 110, 0)
-                        ctx.stroke()
-                    }
-                }
+                // ЭПИЛЕПТИЧЕСКИЕ ЛИНИИ УДАЛЕНЫ ПОЛНОСТЬЮ
             }
             
             drawPedestal()
             
-            // === ИНДИКАТОРЫ СПАВНА (визуальный эффект) ===
+            // ИНДИКАТОРЫ СПАВНА
             if (pickedUp) {
                 for (let i = 0; i < spawnIndicators.length; i++) {
                     const ind = spawnIndicators[i]
@@ -896,7 +887,7 @@
                 }
             }
             
-            // ИГРОК (оптимизированные тени)
+            // ИГРОК
             ctx.save()
             ctx.globalAlpha = pickedUp ? 1 : 0.48
             ctx.translate(player.x, player.y)
@@ -940,7 +931,7 @@
             ctx.restore()
             
             if (pickedUp) {
-                // ВРАГИ (оптимизированные тени)
+                // ВРАГИ
                 for (let i = 0; i < enemies.length; i++) {
                     const e = enemies[i]
                     ctx.save()
@@ -973,7 +964,7 @@
                     ctx.restore()
                 }
                 
-                // ПУЛИ (оптимизированные тени)
+                // ПУЛИ
                 for (let i = 0; i < bullets.length; i++) {
                     const b = bullets[i]
                     ctx.save()
@@ -1035,7 +1026,6 @@
             if (gameRunning) requestAnimationFrame(gameLoop)
         }
         
-        // ======================= УПРАВЛЕНИЕ =======================
         function initControls() {
             window.addEventListener('resize', resize)
             resize()
@@ -1068,10 +1058,8 @@
             document.addEventListener('contextmenu', e => e.preventDefault())
         }
         
-        // ЗАПУСК
         window.onload = () => {
             initControls()
-            // Теперь сначала главное меню
             const mainMenu = document.getElementById('main-menu')
             mainMenu.style.display = 'flex'
         }

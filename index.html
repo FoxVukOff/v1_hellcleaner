@@ -193,7 +193,6 @@
             margin: 12px 0;
         }
 
-        /* ГЛАВНОЕ МЕНЮ */
         #main-menu {
             position: absolute;
             top: 0;
@@ -226,7 +225,6 @@
             margin-bottom: 120px;
         }
 
-        /* НОВЫЙ КРЕДИТ */
         #credit {
             position: absolute;
             bottom: 100px;
@@ -363,7 +361,7 @@
         let pickedUp = false
         
         let weapons = [
-            { id: 0, name: "РЕВОЛЬВЕР", color: "#ffff00", damage: 48, speed: 23, fireRate: 165, count: 1, spread: 0.05, size: 12, lastFired: 0, trail: true },
+            { id: 0, name: "РЕВОЛЬВЕР", color: "#ffff00", damage: 48, speed: 23, fireRate: 195, count: 1, spread: 0.05, size: 12, lastFired: 0, trail: true },
             { id: 1, name: "ДРОБОВИК", color: "#ff4400", damage: 26, speed: 17, fireRate: 480, count: 8, spread: 0.15, size: 8, lastFired: 0, trail: false },
             { id: 2, name: "МИНИГАН", color: "#00ffff", damage: 14, speed: 26, fireRate: 38, count: 1, spread: 0.22, size: 9, lastFired: 0, trail: true }
         ]
@@ -375,6 +373,7 @@
         let particles = []
         let powerups = []
         let spawnIndicators = []
+        let enemyBullets = []
         
         let keys = {}
         let mouse = { x: 0, y: 0, pressed: false }
@@ -578,6 +577,7 @@
             particles = []
             powerups = []
             spawnIndicators = []
+            enemyBullets = []
             pickedUp = false
             gameOverFlag = false
             spawnTimer = 0
@@ -630,7 +630,7 @@
             const my = mouse.y - player.y
             player.angle = Math.atan2(my, mx)
             
-            // СТРЕЛЬБА
+            // СТРЕЛЬБА (револьвер теперь медленнее)
             if (pickedUp) {
                 const weapon = weapons[currentWeapon]
                 const now = Date.now()
@@ -661,7 +661,7 @@
                 }
             }
             
-            // ПУЛИ
+            // ПУЛИ ИГРОКА
             for (let i = bullets.length - 1; i >= 0; i--) {
                 const b = bullets[i]
                 b.x += b.vx
@@ -689,39 +689,51 @@
                 }
             }
             
-            // ======================= НОВЫЙ БАЛАНС СПАВНА =======================
             if (pickedUp) {
                 spawnTimer++
                 
-                // СДЕЛАНО РЕЖЕ И С БАЛАНСОМ
-                // spawnRate теперь гораздо выше (реже спавн)
-                // amount растёт очень медленно
-                // при 110+ врагах спавн полностью останавливается — игрок успевает зачистить
                 const spawnRate = Math.max(42, 110 - wave * 1.8)
                 
                 if (spawnTimer > spawnRate) {
                     spawnTimer = 0
                     
-                    // КАП НА ВРАГОВ — теперь никогда не будет 100+
                     if (enemies.length < 110) {
-                        const amount = 1 + Math.floor(wave / 10)   // +1 враг каждые 10 волн
+                        const amount = 1 + Math.floor(wave / 10)
                         for (let i = 0; i < amount; i++) addSpawnIndicator()
                     }
                 }
                 
-                // ОБРАБОТКА ИНДИКАТОРОВ СПАВНА
+                // СПАВН ВРАГОВ (с 10 волны — стреи)
                 for (let i = spawnIndicators.length - 1; i >= 0; i--) {
                     const ind = spawnIndicators[i]
                     ind.life--
                     if (ind.life <= 0) {
                         const scale = 1 + (wave - 1) * 0.08
+                        
+                        let enemyType = 'melee'
+                        let eRadius = 24 * scale
+                        let eSpeed = 2.3 + wave * 0.25
+                        let eHealth = 48 + wave * 18
+                        let eDamage = 12 + Math.floor(wave * 1.1)
+                        
+                        // Стреи появляются с 10 волны (32% шанс, чтобы баланс не сломался)
+                        if (wave >= 10 && Math.random() < 0.32) {
+                            enemyType = 'ranged'
+                            eRadius = 22 * scale
+                            eSpeed = 1.85 + wave * 0.19
+                            eHealth = 36 + wave * 13
+                            eDamage = 10 + Math.floor(wave * 0.85)
+                        }
+                        
                         enemies.push({
                             x: ind.x, y: ind.y,
-                            radius: 24 * scale,
-                            speed: 2.3 + wave * 0.25,           // чуть медленнее
-                            health: 48 + wave * 18,
-                            damage: 12 + Math.floor(wave * 1.1),
-                            angle: 0
+                            radius: eRadius,
+                            speed: eSpeed,
+                            health: eHealth,
+                            damage: eDamage,
+                            angle: 0,
+                            type: enemyType,
+                            lastShot: Date.now() - 1800
                         })
                         spawnIndicators.splice(i, 1)
                         createParticles(ind.x, ind.y, 28, '#ff4400', 6, 18, 2, 9, 15, 35)
@@ -735,10 +747,56 @@
                     const dy = player.y - e.y
                     const dist = Math.hypot(dx, dy) || 1
                     
-                    e.x += (dx / dist) * e.speed
-                    e.y += (dy / dist) * e.speed
                     e.angle = Math.atan2(dy, dx)
                     
+                    if (e.type === 'ranged') {
+                        // Умный ИИ стреев — держат дистанцию
+                        const idealMin = 265
+                        const idealMax = 460
+                        
+                        if (dist < idealMin) {
+                            const push = e.speed * 1.35
+                            e.x -= (dx / dist) * push
+                            e.y -= (dy / dist) * push
+                        } else if (dist > idealMax) {
+                            const approach = e.speed * 0.65
+                            e.x += (dx / dist) * approach
+                            e.y += (dy / dist) * approach
+                        }
+                        
+                        // Стрельба
+                        const now = Date.now()
+                        const shootInterval = 1250
+                        if (now - e.lastShot > shootInterval) {
+                            e.lastShot = now
+                            const bSpeed = 9.2
+                            const spread = (Math.random() - 0.5) * 0.18
+                            const ebAngle = e.angle + spread
+                            
+                            enemyBullets.push({
+                                x: e.x + Math.cos(ebAngle) * (e.radius * 0.9),
+                                y: e.y + Math.sin(ebAngle) * (e.radius * 0.9),
+                                vx: Math.cos(ebAngle) * bSpeed,
+                                vy: Math.sin(ebAngle) * bSpeed,
+                                damage: Math.floor(16 + wave * 1.6),
+                                size: 10,
+                                color: '#11ffee',
+                                life: 115
+                            })
+                            
+                            createParticles(
+                                e.x + Math.cos(e.angle) * e.radius * 0.9,
+                                e.y + Math.sin(e.angle) * e.radius * 0.9,
+                                7, '#11ffee', 3, 8, 2, 6, 7, 16
+                            )
+                        }
+                    } else {
+                        // Обычные мелее-враги
+                        e.x += (dx / dist) * e.speed
+                        e.y += (dy / dist) * e.speed
+                    }
+                    
+                    // Урон от контакта
                     if (dist < player.radius + e.radius && player.invincible <= 0) {
                         player.health -= e.damage
                         player.invincible = 55
@@ -749,7 +807,7 @@
                     }
                 }
                 
-                // СТОЛКНОВЕНИЯ ПУЛЬ
+                // Столкновения пуль игрока
                 for (let i = bullets.length - 1; i >= 0; i--) {
                     const b = bullets[i]
                     for (let j = enemies.length - 1; j >= 0; j--) {
@@ -771,12 +829,30 @@
                     }
                 }
                 
-                // ВОЛНЫ
+                // Вражеские пули
+                for (let i = enemyBullets.length - 1; i >= 0; i--) {
+                    const b = enemyBullets[i]
+                    b.x += b.vx
+                    b.y += b.vy
+                    b.life--
+                    if (b.life <= 0 || b.x < -100 || b.x > WIDTH + 100 || b.y < -100 || b.y > HEIGHT + 100) {
+                        enemyBullets.splice(i, 1)
+                        continue
+                    }
+                    if (Math.hypot(b.x - player.x, b.y - player.y) < player.radius + b.size + 5 && player.invincible <= 0) {
+                        player.health -= b.damage
+                        player.invincible = 42
+                        createParticles(b.x, b.y, 16, '#ff2266', 4, 11, 2, 9, 10, 25)
+                        enemyBullets.splice(i, 1)
+                        if (player.health <= 0) endGame()
+                    }
+                }
+                
+                // Волны
                 if (killsThisWave >= requiredKills) {
                     wave++
                     killsThisWave = 0
                     requiredKills = Math.floor(7 + wave * 5)
-                    // при переходе на новую волну добавляем чуть меньше индикаторов
                     for (let i = 0; i < 3; i++) addSpawnIndicator()
                 }
             }
@@ -837,11 +913,9 @@
                 screenShake *= 0.83
             }
             
-            // ======================= НОВЫЙ ФОН (пульсирующий красновато-оранжевый) =======================
-            // Убраны все эпилептические линии
+            // ФОН
             let baseColor = pickedUp ? '#140000' : '#050000'
             if (pickedUp) {
-                // Медленный пульс красновато-оранжевого (от ~#1A0500 до ~#2F0F02)
                 const pulse = Math.sin(Date.now() / 1500) * 10 + 22
                 baseColor = `rgb(${Math.floor(pulse)}, ${Math.floor(pulse * 0.35)}, 2)`
             }
@@ -854,8 +928,6 @@
                 grad.addColorStop(1, 'rgba(90, 0, 0, 0.55)')
                 ctx.fillStyle = grad
                 ctx.fillRect(0, 0, WIDTH, HEIGHT)
-                
-                // ЭПИЛЕПТИЧЕСКИЕ ЛИНИИ УДАЛЕНЫ ПОЛНОСТЬЮ
             }
             
             drawPedestal()
@@ -937,14 +1009,15 @@
                     ctx.save()
                     ctx.translate(e.x, e.y)
                     ctx.rotate(e.angle + Math.sin(Date.now() / 110) * 0.18)
+                    
                     ctx.shadowBlur = 22
                     ctx.shadowColor = '#ff0000'
-                    ctx.fillStyle = '#aa1100'
+                    ctx.fillStyle = e.type === 'ranged' ? '#441188' : '#aa1100'
                     ctx.beginPath()
                     ctx.arc(0, 0, e.radius, 0, Math.PI * 2)
                     ctx.fill()
                     
-                    ctx.fillStyle = '#ffdd00'
+                    ctx.fillStyle = e.type === 'ranged' ? '#ccff66' : '#ffdd00'
                     ctx.beginPath()
                     ctx.moveTo(-e.radius * 0.7, -e.radius * 0.6)
                     ctx.lineTo(-e.radius * 1.35, -e.radius * 1.45)
@@ -958,15 +1031,38 @@
                     
                     ctx.shadowBlur = 16
                     ctx.shadowColor = '#ffff00'
-                    ctx.fillStyle = '#ffff00'
+                    ctx.fillStyle = e.type === 'ranged' ? '#00ffff' : '#ffff00'
                     ctx.fillRect(-e.radius * 0.48, -9, 8, 8)
                     ctx.fillRect(e.radius * 0.32, -9, 8, 8)
+                    
+                    if (e.type === 'ranged') {
+                        ctx.shadowBlur = 25
+                        ctx.shadowColor = '#00ffff'
+                        ctx.fillStyle = '#00bbff'
+                        ctx.fillRect(e.radius * 0.55, -8, 26, 15)
+                    }
+                    
                     ctx.restore()
                 }
                 
-                // ПУЛИ
+                // ПУЛИ ИГРОКА
                 for (let i = 0; i < bullets.length; i++) {
                     const b = bullets[i]
+                    ctx.save()
+                    ctx.translate(b.x, b.y)
+                    ctx.rotate(Math.atan2(b.vy, b.vx))
+                    ctx.shadowBlur = 26
+                    ctx.shadowColor = b.color
+                    ctx.fillStyle = b.color
+                    ctx.beginPath()
+                    ctx.arc(0, 0, b.size, 0, Math.PI * 2)
+                    ctx.fill()
+                    ctx.restore()
+                }
+                
+                // ВРАЖЕСКИЕ ПУЛИ
+                for (let i = 0; i < enemyBullets.length; i++) {
+                    const b = enemyBullets[i]
                     ctx.save()
                     ctx.translate(b.x, b.y)
                     ctx.rotate(Math.atan2(b.vy, b.vx))

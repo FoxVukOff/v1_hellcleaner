@@ -630,7 +630,7 @@
             const my = mouse.y - player.y
             player.angle = Math.atan2(my, mx)
             
-            // СТРЕЛЬБА (револьвер теперь медленнее)
+            // СТРЕЛЬБА
             if (pickedUp) {
                 const weapon = weapons[currentWeapon]
                 const now = Date.now()
@@ -692,7 +692,8 @@
             if (pickedUp) {
                 spawnTimer++
                 
-                const spawnRate = Math.max(42, 110 - wave * 1.8)
+                // Баланс: чуть медленнее спавн, чтобы не было слишком сложно
+                const spawnRate = Math.max(58, 128 - wave * 1.55)
                 
                 if (spawnTimer > spawnRate) {
                     spawnTimer = 0
@@ -703,7 +704,7 @@
                     }
                 }
                 
-                // СПАВН ВРАГОВ (с 10 волны — стреи)
+                // СПАВН ВРАГОВ
                 for (let i = spawnIndicators.length - 1; i >= 0; i--) {
                     const ind = spawnIndicators[i]
                     ind.life--
@@ -711,18 +712,36 @@
                         const scale = 1 + (wave - 1) * 0.08
                         
                         let enemyType = 'melee'
-                        let eRadius = 24 * scale
-                        let eSpeed = 2.3 + wave * 0.25
-                        let eHealth = 48 + wave * 18
-                        let eDamage = 12 + Math.floor(wave * 1.1)
-                        
-                        // Стреи появляются с 10 волны (32% шанс, чтобы баланс не сломался)
                         if (wave >= 10 && Math.random() < 0.32) {
                             enemyType = 'ranged'
+                        }
+                        
+                        // Шанс баффа растёт с каждой волной (индивидуально для каждого моба)
+                        const buffChance = Math.min(0.78, 0.06 + (wave - 1) * 0.037)
+                        const isBuffed = Math.random() < buffChance
+                        
+                        let eRadius, eSpeed, eHealth, eDamage
+                        
+                        if (enemyType === 'melee') {
+                            // ФИЛЬТ (рукопашные) — мрут как мухи (кроме баффнутых)
+                            eRadius = 24 * scale
+                            eSpeed = 2.45 + wave * 0.21
+                            eHealth = 19 + Math.floor(wave * 3.7)
+                            eDamage = 8 + Math.floor(wave * 0.7)
+                        } else {
+                            // STRAY (дальнобойные) — чуть больше HP + тоже могут быть баффнутыми
                             eRadius = 22 * scale
-                            eSpeed = 1.85 + wave * 0.19
-                            eHealth = 36 + wave * 13
+                            eSpeed = 1.8 + wave * 0.17
+                            eHealth = 33 + Math.floor(wave * 5.4)
                             eDamage = 10 + Math.floor(wave * 0.85)
+                        }
+                        
+                        // Применяем бафф
+                        if (isBuffed) {
+                            eHealth = Math.floor(eHealth * 2.3)
+                            eSpeed *= 1.16
+                            eDamage = Math.floor(eDamage * 1.42)
+                            eRadius *= 1.09
                         }
                         
                         enemies.push({
@@ -733,6 +752,7 @@
                             damage: eDamage,
                             angle: 0,
                             type: enemyType,
+                            buffed: isBuffed,
                             lastShot: Date.now() - 1800
                         })
                         spawnIndicators.splice(i, 1)
@@ -848,11 +868,11 @@
                     }
                 }
                 
-                // Волны
+                // Волны (баланс: чуть мягче рост)
                 if (killsThisWave >= requiredKills) {
                     wave++
                     killsThisWave = 0
-                    requiredKills = Math.floor(7 + wave * 5)
+                    requiredKills = Math.floor(5 + wave * 3.8)
                     for (let i = 0; i < 3; i++) addSpawnIndicator()
                 }
             }
@@ -1003,21 +1023,26 @@
             ctx.restore()
             
             if (pickedUp) {
-                // ВРАГИ
+                // ВРАГИ — обновлённая отрисовка с разной текстурой для баффнутых
                 for (let i = 0; i < enemies.length; i++) {
                     const e = enemies[i]
                     ctx.save()
                     ctx.translate(e.x, e.y)
                     ctx.rotate(e.angle + Math.sin(Date.now() / 110) * 0.18)
                     
+                    // Тело (разные цвета для баффнутых)
+                    const bodyColor = e.type === 'ranged' 
+                        ? (e.buffed ? '#6622aa' : '#441188') 
+                        : (e.buffed ? '#ee3311' : '#aa1100')
                     ctx.shadowBlur = 22
-                    ctx.shadowColor = '#ff0000'
-                    ctx.fillStyle = e.type === 'ranged' ? '#441188' : '#aa1100'
+                    ctx.shadowColor = e.buffed ? '#ff8800' : '#ff0000'
+                    ctx.fillStyle = bodyColor
                     ctx.beginPath()
                     ctx.arc(0, 0, e.radius, 0, Math.PI * 2)
                     ctx.fill()
                     
-                    ctx.fillStyle = e.type === 'ranged' ? '#ccff66' : '#ffdd00'
+                    // Рога/зубы (чуть ярче у баффнутых)
+                    ctx.fillStyle = e.buffed ? '#ffcc22' : '#ffdd00'
                     ctx.beginPath()
                     ctx.moveTo(-e.radius * 0.7, -e.radius * 0.6)
                     ctx.lineTo(-e.radius * 1.35, -e.radius * 1.45)
@@ -1029,17 +1054,30 @@
                     ctx.lineTo(e.radius * 0.4, -e.radius * 0.9)
                     ctx.fill()
                     
+                    // Глаза (красные у баффнутых)
                     ctx.shadowBlur = 16
                     ctx.shadowColor = '#ffff00'
-                    ctx.fillStyle = e.type === 'ranged' ? '#00ffff' : '#ffff00'
+                    const eyeColor = e.buffed ? '#ff2244' : (e.type === 'ranged' ? '#00ffff' : '#ffff00')
+                    ctx.fillStyle = eyeColor
                     ctx.fillRect(-e.radius * 0.48, -9, 8, 8)
                     ctx.fillRect(e.radius * 0.32, -9, 8, 8)
                     
                     if (e.type === 'ranged') {
+                        // Пушка (цвет меняется у баффнутых)
                         ctx.shadowBlur = 25
-                        ctx.shadowColor = '#00ffff'
-                        ctx.fillStyle = '#00bbff'
+                        ctx.shadowColor = e.buffed ? '#ff00aa' : '#00ffff'
+                        ctx.fillStyle = e.buffed ? '#ff77dd' : '#00bbff'
                         ctx.fillRect(e.radius * 0.55, -8, 26, 15)
+                    }
+                    
+                    // Дополнительная визуальная текстура для баффнутых (полоска)
+                    if (e.buffed) {
+                        ctx.shadowBlur = 30
+                        ctx.shadowColor = '#ffff88'
+                        ctx.globalAlpha = 0.45
+                        ctx.fillStyle = '#ffff00'
+                        ctx.fillRect(-e.radius * 0.65, -e.radius * 0.75, e.radius * 1.3, 7)
+                        ctx.globalAlpha = 1
                     }
                     
                     ctx.restore()

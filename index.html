@@ -224,8 +224,114 @@
             text-shadow: 0 0 40px #ffff00;
             margin-bottom: 120px;
         }
-
-        #credit {
+        
+        /* ==================== НОВАЯ ДОКУМЕНТАЦИЯ ==================== */
+        #docs-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 70;
+            color: #ff4400;
+            pointer-events: auto;
+            overflow: hidden;
+        }
+        
+        .docs-container {
+            background: rgba(20, 0, 0, 0.95);
+            border: 8px solid #ff4400;
+            box-shadow: 0 0 80px #ff0000;
+            padding: 40px 50px;
+            max-width: 960px;
+            width: 92%;
+            max-height: 88vh;
+            overflow-y: auto;
+            border-radius: 4px;
+        }
+        
+        .docs-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .docs-header h1 {
+            font-size: 52px;
+            margin: 0;
+            animation: hellpulse 1.5s infinite;
+        }
+        
+        .tabs {
+            display: flex;
+            background: rgba(0,0,0,0.6);
+            border: 4px solid #ffff00;
+            padding: 8px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 18px 30px;
+            font-size: 24px;
+            background: #330000;
+            color: #ffcc88;
+            border: 3px solid #ff8800;
+            margin: 0 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        
+        .tab-btn.active {
+            background: #ff4400;
+            color: #ffff00;
+            border-color: #ffff00;
+            box-shadow: 0 0 30px #ffff00;
+            transform: scale(1.05);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .doc-section {
+            margin-bottom: 45px;
+        }
+        
+        .doc-section h2 {
+            font-size: 28px;
+            margin: 0 0 18px 0;
+            text-shadow: 0 0 15px currentColor;
+        }
+        
+        .stat {
+            font-family: 'Press Start 2P', system-ui;
+            background: rgba(255,68,0,0.12);
+            padding: 10px 18px;
+            margin: 6px 0;
+            border-left: 5px solid #ffff00;
+            font-size: 17px;
+            letter-spacing: 1px;
+        }
+        
+        .enemy-type {
+            border: 3px solid #ff8800;
+            padding: 22px;
+            margin-bottom: 25px;
+            background: rgba(10,0,0,0.6);
+        }
+        
+        .credit {
             position: absolute;
             bottom: 100px;
             right: 40px;
@@ -315,11 +421,146 @@
             <div style="text-align: center;">
                 <h1>V1</h1>
                 <div class="subtitle">ОЧИСТИТЕЛЬ АДА</div>
-                <button onclick="startGameFromMenu()" style="font-size: 32px; padding: 28px 80px; margin-bottom: 40px;">
+                <button onclick="startGameFromMenu()" style="font-size: 32px; padding: 28px 80px; margin-bottom: 20px;">
                     НАЧАТЬ БЕСКОНЕЧНУЮ ОЧИСТКУ
                 </button>
+                
+                <!-- КНОПКА ДОКУМЕНТАЦИИ -->
+                <button onclick="openDocs()" style="font-size: 22px; padding: 16px 60px; background:#112233; border:4px solid #00ffff; color:#ffffff; box-shadow:0 0 30px #00ffff; margin-bottom: 40px;">
+                    📜 АРХИВ АДА • ДОКУМЕНТАЦИЯ
+                </button>
+                
                 <div style="font-size: 18px; color: #ffcc88; opacity: 0.85; letter-spacing: 4px;">
                     АД ЖДЁТ • БЕСКОНЕЧНЫЙ РЕЖИМ
+                </div>
+            </div>
+        </div>
+        
+        <!-- ==================== ДОКУМЕНТАЦИЯ ==================== -->
+        <div id="docs-screen">
+            <div class="docs-container">
+                <div class="docs-header">
+                    <h1>АРХИВ ОЧИСТИТЕЛЯ</h1>
+                    <div style="font-size:24px; color:#00ffff; letter-spacing:6px;">V1 • БЕСТИАРИЙ И АРСЕНАЛ</div>
+                </div>
+                
+                <div class="tabs">
+                    <div class="tab-btn active" id="tab-btn-0" onclick="showDocsTab(0)">ОРУЖИЯ</div>
+                    <div class="tab-btn" id="tab-btn-1" onclick="showDocsTab(1)">ВРАГИ + ЯРОСТЬ</div>
+                </div>
+                
+                <!-- TAB ОРУЖИЯ -->
+                <div id="tab-content-0" class="tab-content active">
+                    <div class="doc-section">
+                        <h2 style="color:#ffff00;">1. РЕВОЛЬВЕР</h2>
+                        <div style="display:flex; gap:30px; align-items:start;">
+                            <div style="flex:1;">
+                                <div class="stat">УРОН ЗА ВЫСТРЕЛ: <span style="color:#ffff00">48</span></div>
+                                <div class="stat">СКОРОСТРЕЛЬНОСТЬ: <span style="color:#ffff00">195 мс</span> (~5.13 выстр/сек)</div>
+                                <div class="stat">ПУЛЬ ЗА ВЫСТРЕЛ: <span style="color:#ffff00">1</span></div>
+                                <div class="stat">РАЗБРОС: <span style="color:#ffff00">МИНИМАЛЬНЫЙ (0.05)</span></div>
+                                <div class="stat">ОСОБЕННОСТЬ: След от пуль</div>
+                            </div>
+                            <div style="flex:1; background:rgba(255,255,0,0.08); padding:25px; text-align:center; border:3px dashed #ffff00;">
+                                <div style="font-size:32px; color:#ffff00;">DPS ≈ 246</div>
+                                <div style="font-size:15px; opacity:0.75; margin-top:12px;">Точное оружие для средних дистанций. Лучший выбор на старте.</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="doc-section">
+                        <h2 style="color:#ff4400;">2. ДРОБОВИК</h2>
+                        <div style="display:flex; gap:30px; align-items:start;">
+                            <div style="flex:1;">
+                                <div class="stat">УРОН ЗА ПЕЛЛЕТ: <span style="color:#ff4400">26</span></div>
+                                <div class="stat">ПЕЛЛЕТОВ ЗА ВЫСТРЕЛ: <span style="color:#ff4400">8</span> (полный урон 208)</div>
+                                <div class="stat">СКОРОСТРЕЛЬНОСТЬ: <span style="color:#ff4400">480 мс</span> (~2.08 выстр/сек)</div>
+                                <div class="stat">РАЗБРОС: <span style="color:#ff4400">ВЫСОКИЙ (0.15)</span></div>
+                                <div class="stat">ОСОБЕННОСТЬ: Нет следа</div>
+                            </div>
+                            <div style="flex:1; background:rgba(255,68,0,0.08); padding:25px; text-align:center; border:3px dashed #ff4400;">
+                                <div style="font-size:32px; color:#ff4400;">DPS ≈ 433</div>
+                                <div style="font-size:15px; opacity:0.75; margin-top:12px;">(при полном попадании) Идеально в упор против толпы.</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="doc-section">
+                        <h2 style="color:#00ffff;">3. МИНИГАН</h2>
+                        <div style="display:flex; gap:30px; align-items:start;">
+                            <div style="flex:1;">
+                                <div class="stat">УРОН ЗА ВЫСТРЕЛ: <span style="color:#00ffff">14</span></div>
+                                <div class="stat">СКОРОСТРЕЛЬНОСТЬ: <span style="color:#00ffff">38 мс</span> (~26.3 выстр/сек)</div>
+                                <div class="stat">ПУЛЬ ЗА ВЫСТРЕЛ: <span style="color:#00ffff">1</span></div>
+                                <div class="stat">РАЗБРОС: <span style="color:#00ffff">ВЫСОКИЙ (0.22)</span></div>
+                                <div class="stat">ОСОБЕННОСТЬ: След от пуль</div>
+                            </div>
+                            <div style="flex:1; background:rgba(0,255,255,0.08); padding:25px; text-align:center; border:3px dashed #00ffff;">
+                                <div style="font-size:32px; color:#00ffff;">DPS ≈ 368</div>
+                                <div style="font-size:15px; opacity:0.75; margin-top:12px;">Идеально для контроля толпы на средней дистанции.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- TAB ВРАГИ + ЯРОСТЬ -->
+                <div id="tab-content-1" class="tab-content">
+                    <div class="doc-section">
+                        <h2 style="color:#ffff00;">МЕХАНИКА ЯРОСТИ (ENRAGE)</h2>
+                        <p style="font-size:21px; line-height:1.5; margin-bottom:20px;">
+                            Каждый новый враг получает шанс на <span style="color:#ffff00">ЯРОСТЬ</span>.<br>
+                            Шанс растёт с каждой волной:
+                        </p>
+                        <div class="stat" style="text-align:center; font-size:23px; background:rgba(255,255,0,0.15);">
+                            ШАНС = min(78%, 6% + (волна−1) × 3.7%)
+                        </div>
+                        <p style="margin-top:18px;">При активации ЯРОСТИ применяются следующие множители:</p>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-top:15px;">
+                            <div class="stat" style="border-color:#ff0000;">Здоровье × <span style="color:#ff0000">2.3</span></div>
+                            <div class="stat" style="border-color:#ff8800;">Скорость × <span style="color:#ff8800">1.16</span></div>
+                            <div class="stat" style="border-color:#ff4400;">Урон × <span style="color:#ff4400">1.42</span></div>
+                            <div class="stat" style="border-color:#ffff00;">Размер × <span style="color:#ffff00">1.09</span></div>
+                        </div>
+                        <p style="font-size:15px; opacity:0.75; margin-top:25px;">
+                            Ярость делает врагов заметно опаснее. На поздних волнах почти каждый второй враг может быть в ярости — приоритизируй их уничтожение!
+                        </p>
+                    </div>
+                    
+                    <div class="doc-section">
+                        <h2 style="color:#aa1100;">ФИЛЬТ (МЕЛЕЕ)</h2>
+                        <div class="enemy-type">
+                            <p style="margin-bottom:18px;">Быстрые рукопашные демоны. Бегут прямо на V1 и бьют при контакте.</p>
+                            <div class="stat">Базовое HP: 19 + ⌊волна × 3.7⌋</div>
+                            <div class="stat">Базовая скорость: 2.45 + волна × 0.21</div>
+                            <div class="stat">Базовый урон (контакт): 8 + ⌊волна × 0.7⌋</div>
+                            <div class="stat">Базовый радиус: 24 × scale<br><span style="font-size:13px; opacity:0.7;">(scale = 1 + (волна−1)×0.08)</span></div>
+                            <p style="font-size:14px; opacity:0.65; margin-top:12px;">Самые массовые враги. Легко умирают, но в ярости становятся очень опасными.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="doc-section">
+                        <h2 style="color:#441188;">STRAY (ДАЛЬНОБОЙНЫЙ)</h2>
+                        <div class="enemy-type">
+                            <p style="margin-bottom:18px;">Держат дистанцию, стреляют энергетическими снарядами. Умный ИИ.</p>
+                            <div class="stat">Базовое HP: 33 + ⌊волна × 5.4⌋</div>
+                            <div class="stat">Базовая скорость: 1.8 + волна × 0.17</div>
+                            <div class="stat">Базовый урон (контакт): 10 + ⌊волна × 0.85⌋</div>
+                            <div class="stat">Урон от пули: 16 + волна × 1.6</div>
+                            <div class="stat">Базовый радиус: 22 × scale</div>
+                            <p style="font-size:14px; opacity:0.65; margin-top:12px;">Стреляют каждые ~1.25 секунды. Держат дистанцию 265–460 px.</p>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align:center; background:rgba(255,68,0,0.1); padding:20px; font-size:15px; opacity:0.75; border:2px dashed #ff8800;">
+                        Все параметры врагов масштабируются с волной.<br>
+                        <strong>Стратегия:</strong> Быстро зачищай толпу — чем выше волна, тем чаще ярость и выше статы.
+                    </div>
+                </div>
+                
+                <div style="text-align:center; margin-top:40px;">
+                    <button onclick="closeDocs()" style="font-size:22px; padding:18px 70px; background:#330000; border:4px solid #ffff00; color:#ffff00;">
+                        ЗАКРЫТЬ АРХИВ
+                    </button>
                 </div>
             </div>
         </div>
@@ -330,7 +571,7 @@
         <div class="scanlines"></div>
     </div>
 
-    <script>
+    <script type="text/javascript">
         const canvas = document.getElementById('canvas')
         const ctx = canvas.getContext('2d', { alpha: true })
         
@@ -1190,6 +1431,43 @@
             document.addEventListener('mousedown', () => { mouse.pressed = true })
             document.addEventListener('mouseup', () => { mouse.pressed = false })
             document.addEventListener('contextmenu', e => e.preventDefault())
+        }
+        
+        // ======================= ДОКУМЕНТАЦИЯ =======================
+        function openDocs() {
+            const mainMenu = document.getElementById('main-menu')
+            mainMenu.style.transition = 'opacity 0.4s ease-out'
+            mainMenu.style.opacity = '0'
+            setTimeout(() => {
+                mainMenu.style.display = 'none'
+                const docsScreen = document.getElementById('docs-screen')
+                docsScreen.style.display = 'flex'
+                showDocsTab(0)
+            }, 420)
+        }
+        
+        function closeDocs() {
+            const docsScreen = document.getElementById('docs-screen')
+            docsScreen.style.transition = 'opacity 0.4s ease-out'
+            docsScreen.style.opacity = '0'
+            setTimeout(() => {
+                docsScreen.style.display = 'none'
+                docsScreen.style.opacity = '1'
+                const mainMenu = document.getElementById('main-menu')
+                mainMenu.style.display = 'flex'
+                mainMenu.style.transition = ''
+                mainMenu.style.opacity = '1'
+            }, 420)
+        }
+        
+        function showDocsTab(tabIndex) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'))
+            const content = document.getElementById(`tab-content-${tabIndex}`)
+            if (content) content.classList.add('active')
+            
+            document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', i === tabIndex)
+            })
         }
         
         window.onload = () => {

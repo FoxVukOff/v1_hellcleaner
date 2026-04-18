@@ -42,11 +42,16 @@
             border-bottom: 2px solid #ff4400;
             box-shadow: 0 0 40px #ff0000, inset 0 0 20px #ff4400;
             transform: skewX(-10deg);
+            /* Аппаратное ускорение этих тяжелых теней на видеокарте */
+            will-change: transform;
+            backface-visibility: hidden;
         }
 
         /* Компенсация наклона для длинных текстов, чтобы глаза не болели */
         .unskew {
-            transform: skewX(10deg);
+            transform: skewX(10deg) translateZ(0);
+            will-change: transform;
+            backface-visibility: hidden;
         }
 
         /* Главный текст (яркий, белый с диким свечением) */
@@ -290,6 +295,11 @@
             /* Чтобы контент внутри не обрезался из-за skew */
             overflow-y: auto;
             overflow-x: hidden;
+            overscroll-behavior: none;
+            /* АППАРАТНОЕ УСКОРЕНИЕ ПРОКРУТКИ (Фикс жутких лагов) */
+            will-change: transform, scroll-position;
+            transform: skewX(-10deg) translateZ(0);
+            backface-visibility: hidden;
         }
         
         /* Стилизация скроллбара под Ад */
@@ -561,7 +571,7 @@
                                     <div class="stat" style="border-left-color: #00ff00;"><span class="sys-text-sub">КУЛДАУН:</span> <span class="sys-text-main" style="font-size: 18px;">0.5 СЕК</span></div>
                                     <div class="stat" style="border-left-color: #00ff00;"><span class="sys-text-sub">КНОПКА:</span> <span class="sys-text-main" style="font-size: 18px;">[ E ]</span></div>
                                 </div>
-                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg); border-left-color: #00ff00; box-shadow: 0 0 40px #005500, inset 0 0 20px #00ff00;">
+                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0); border-left-color: #00ff00; box-shadow: 0 0 40px #005500, inset 0 0 20px #00ff00;">
                                     <div class="unskew">
                                         <div class="sys-text-main" style="font-size:32px; text-shadow: 0 0 15px #00ff00, 0 0 30px #00aa00;">ПРИТЯЖЕНИЕ</div>
                                         <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px; color: #88ff88;">Крюк, который мгновенно притягивает демонов прямо к V1. Оглушает врага на 1 секунду после притяжения, мешая ему наносить урон. Летит до края экрана, если промажет.</div>
@@ -578,7 +588,7 @@
                                     <div class="stat"><span class="sys-text-sub">СКОРОСТЬ:</span> <span class="sys-text-main" style="font-size: 18px;">195 мс</span></div>
                                     <div class="stat"><span class="sys-text-sub">РАЗБРОС:</span> <span class="sys-text-main" style="font-size: 18px;">МИНИМАЛЬНЫЙ</span></div>
                                 </div>
-                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg);">
+                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0);">
                                     <div class="unskew">
                                         <div class="sys-text-main" style="font-size:32px;">DPS ≈ 246</div>
                                         <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px;">Точное оружие для средних дистанций. Лучший выбор на старте.</div>
@@ -595,7 +605,7 @@
                                     <div class="stat"><span class="sys-text-sub">СКОРОСТЬ:</span> <span class="sys-text-main" style="font-size: 18px;">480 мс</span></div>
                                     <div class="stat"><span class="sys-text-sub">РАЗБРОС:</span> <span class="sys-text-main" style="font-size: 18px;">ВЫСОКИЙ</span></div>
                                 </div>
-                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg);">
+                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0);">
                                     <div class="unskew">
                                         <div class="sys-text-main" style="font-size:32px;">DPS ≈ 433</div>
                                         <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px;">Идеально в упор против толпы демонов.</div>
@@ -612,7 +622,7 @@
                                     <div class="stat"><span class="sys-text-sub">СКОРОСТЬ:</span> <span class="sys-text-main" style="font-size: 18px;">38 мс</span></div>
                                     <div class="stat"><span class="sys-text-sub">РАЗБРОС:</span> <span class="sys-text-main" style="font-size: 18px;">ВЫСОКИЙ</span></div>
                                 </div>
-                                <div class="sys-panel blue-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg);">
+                                <div class="sys-panel blue-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0);">
                                     <div class="unskew">
                                         <div class="sys-text-main" style="font-size:32px;">DPS ≈ 368</div>
                                         <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px;">Контроль толпы шквальным огнём.</div>
@@ -629,7 +639,7 @@
                                     <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">ЗАРЯДКА:</span> <span class="sys-text-main" style="font-size: 18px;">12 СЕК</span></div>
                                     <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">ОСОБЕННОСТЬ:</span> <span class="sys-text-main" style="font-size: 18px;">ПРОБИТИЕ</span></div>
                                 </div>
-                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg); border-left-color: #0088ff; box-shadow: 0 0 40px #0055ff, inset 0 0 20px #0088ff;">
+                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0); border-left-color: #0088ff; box-shadow: 0 0 40px #0055ff, inset 0 0 20px #0088ff;">
                                     <div class="unskew">
                                         <div class="sys-text-main" style="font-size:32px; text-shadow: 0 0 15px #0088ff, 0 0 30px #0055ff;">МАКРО-УРОН</div>
                                         <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px; color: #88ccff;">Разрушительный луч, пронзающий демонов. Заряжается в фоновом режиме.</div>
@@ -1298,12 +1308,14 @@ function gameLoop() {
         function openDocs() {
             const mainMenu = document.getElementById('main-menu')
             mainMenu.style.transition = 'opacity 0.4s ease-out'; mainMenu.style.opacity = '0'
+            const scanlines = document.querySelector('.scanlines'); if(scanlines) scanlines.style.display = 'none';
             setTimeout(() => { mainMenu.style.display = 'none'; const docsScreen = document.getElementById('docs-screen'); docsScreen.style.display = 'flex'; showDocsTab(0) }, 420)
         }
         
         function closeDocs() {
             const docsScreen = document.getElementById('docs-screen')
             docsScreen.style.transition = 'opacity 0.4s ease-out'; docsScreen.style.opacity = '0'
+            const scanlines = document.querySelector('.scanlines'); if(scanlines) scanlines.style.display = 'block';
             setTimeout(() => { docsScreen.style.display = 'none'; docsScreen.style.opacity = '1'; const mainMenu = document.getElementById('main-menu'); mainMenu.style.display = 'flex'; mainMenu.style.transition = ''; mainMenu.style.opacity = '1' }, 420)
         }
         

@@ -421,8 +421,14 @@
     <canvas id="canvas"></canvas>
     
     <div id="ui">
+        <!-- WHIPLASH TOP -->
+        <div id="whiplash-hud-top" class="sys-panel bar" style="top: 30px; left: 40px; border-left-color: #00ff00; width: 60px; padding: 15px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+            <div class="sys-text-main" style="font-size: 14px; color: #00ff00; margin-bottom: 5px;">[E]</div>
+            <div id="whiplash-charge-top" style="width: 100%; height: 8px; background: #00ff00; box-shadow: 0 0 10px #00ff00;"></div>
+        </div>
+        
         <!-- HEALTH -->
-        <div id="health-bar" class="sys-panel bar">
+        <div id="health-bar" class="sys-panel bar" style="left: 140px;">
             <div class="sys-text-main" style="font-size: 26px;">V1</div>
             <div id="health-fill-container">
                 <div id="health-fill"></div>
@@ -439,6 +445,14 @@
         <!-- WEAPONS -->
         <div id="weapon-info" style="flex-direction: column; gap: 12px; bottom: 30px;">
             <div style="display: flex; gap: 25px; align-items: center;">
+                <!-- WHIPLASH SLOT -->
+                <div class="weapon-slot sys-panel" id="slot-whiplash" style="border-left-color: #00ff00; min-width: 90px; padding: 10px;">
+                    <div class="sys-text-main" style="font-size: 20px; margin-bottom: 5px; color: #00ff00;">[E]</div>
+                    <div class="sys-text-sub" style="font-size: 10px; color: #00ff00;">ХЛЫСТ</div>
+                    <div style="width: 100%; height: 6px; background: rgba(0,0,0,0.8); margin-top: 8px; border: 1px solid #005500;">
+                        <div id="whiplash-charge-bottom" style="height: 100%; width: 100%; background: #00ff00; box-shadow: 0 0 10px #00ff00;"></div>
+                    </div>
+                </div>
                 <div class="weapon-slot sys-panel active" id="slot-1">
                     <div class="sys-text-main" style="font-size: 24px; margin-bottom: 8px;">1</div>
                     <div class="sys-text-sub">РЕВОЛЬВЕР</div>
@@ -540,6 +554,23 @@
                     <!-- TAB ОРУЖИЯ -->
                     <div id="tab-content-0" class="tab-content active">
                         <div class="doc-section">
+                            <h2 class="sys-text-main" style="font-size: 28px; color:#00ff00; text-shadow: 0 0 20px #00ff00;">МЕХАНИЧЕСКАЯ РУКА: ХЛЫСТ</h2>
+                            <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
+                                <div style="flex:1;">
+                                    <div class="stat" style="border-left-color: #00ff00;"><span class="sys-text-sub">ЦЕЛЬ:</span> <span class="sys-text-main" style="font-size: 18px; color: #00ff00;">1 ВРАГ</span></div>
+                                    <div class="stat" style="border-left-color: #00ff00;"><span class="sys-text-sub">КУЛДАУН:</span> <span class="sys-text-main" style="font-size: 18px;">0.5 СЕК</span></div>
+                                    <div class="stat" style="border-left-color: #00ff00;"><span class="sys-text-sub">КНОПКА:</span> <span class="sys-text-main" style="font-size: 18px;">[ E ]</span></div>
+                                </div>
+                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg); border-left-color: #00ff00; box-shadow: 0 0 40px #005500, inset 0 0 20px #00ff00;">
+                                    <div class="unskew">
+                                        <div class="sys-text-main" style="font-size:32px; text-shadow: 0 0 15px #00ff00, 0 0 30px #00aa00;">ПРИТЯЖЕНИЕ</div>
+                                        <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px; color: #88ff88;">Крюк, который мгновенно притягивает демонов прямо к V1. Оглушает врага на 1 секунду после притяжения, мешая ему наносить урон. Летит до края экрана, если промажет.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
                             <h2 class="sys-text-main" style="font-size: 28px; color:#ffff00;">1. РЕВОЛЬВЕР</h2>
                             <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
                                 <div style="flex:1;">
@@ -595,7 +626,7 @@
                             <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
                                 <div style="flex:1;">
                                     <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">УРОН:</span> <span class="sys-text-main" style="font-size: 18px; color: #0088ff;">200</span></div>
-                                    <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">ЗАРЯДКА:</span> <span class="sys-text-main" style="font-size: 18px;">16 СЕК</span></div>
+                                    <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">ЗАРЯДКА:</span> <span class="sys-text-main" style="font-size: 18px;">12 СЕК</span></div>
                                     <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">ОСОБЕННОСТЬ:</span> <span class="sys-text-main" style="font-size: 18px;">ПРОБИТИЕ</span></div>
                                 </div>
                                 <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg); border-left-color: #0088ff; box-shadow: 0 0 40px #0055ff, inset 0 0 20px #0088ff;">
@@ -703,13 +734,15 @@ let animationFrameId = null;
             x: 0, y: 0, radius: 32, speed: 9.2, health: 280, maxHealth: 280, angle: 0, invincible: 0
         }
         
+        let hook = { active: false, x: 0, y: 0, vx: 0, vy: 0, speed: 50, state: 'idle', target: null, cooldownEnd: 0, cooldownDuration: 500 };
+        
         let pedestalX = 0, pedestalY = 0, pickedUp = false
         
         let weapons =[
             { id: 0, name: "РЕВОЛЬВЕР", color: "#ffff00", damage: 48, speed: 23, fireRate: 195, count: 1, spread: 0.05, size: 12, lastFired: 0, trail: true },
             { id: 1, name: "ДРОБОВИК", color: "#ff4400", damage: 26, speed: 17, fireRate: 480, count: 8, spread: 0.15, size: 8, lastFired: 0, trail: false },
             { id: 2, name: "МИНИГАН", color: "#00ffff", damage: 14, speed: 26, fireRate: 38, count: 1, spread: 0.22, size: 9, lastFired: 0, trail: true },
-            { id: 3, name: "РЕЙЛГАН", color: "#0088ff", damage: 200, speed: 75, fireRate: 16000, count: 1, spread: 0, size: 8, lastFired: -16000, trail: true, piercing: true }
+            { id: 3, name: "РЕЙЛГАН", color: "#0088ff", damage: 200, speed: 75, fireRate: 12000, count: 1, spread: 0, size: 8.1, lastFired: -12000, trail: true, piercing: true }
         ]
         
         let currentWeapon = 0
@@ -881,6 +914,7 @@ function startGame() {
             score = 0; wave = 1; killsThisWave = 0; requiredKills = 7; bullets = []; enemies = []
             particles =[]; powerups = []; spawnIndicators = []; enemyBullets =[]; pickedUp = false
             gameOverFlag = false; spawnTimer = 0; currentWeapon = 0; screenShake = 0; isPaused = false
+            hook.active = false; hook.state = 'idle'; hook.target = null; hook.cooldownEnd = 0;
             
             document.getElementById('pause-screen').style.display = 'none'
             pedestalX = WIDTH * 0.72; pedestalY = HEIGHT * 0.48
@@ -922,6 +956,41 @@ function startGame() {
             player.y = Math.max(player.radius, Math.min(HEIGHT - player.radius, player.y))
             
             const mx = mouse.x - player.x, my = mouse.y - player.y; player.angle = Math.atan2(my, mx)
+            
+            if (pickedUp) {
+                if ((keys['e'] || keys['у']) && !hook.active && Date.now() > hook.cooldownEnd) {
+                    hook.active = true; hook.state = 'shooting'; hook.x = player.x; hook.y = player.y; hook.target = null;
+                    let angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+                    hook.vx = Math.cos(angle) * hook.speed; hook.vy = Math.sin(angle) * hook.speed;
+                    createParticles(player.x, player.y, 12, '#00ff00', 3, 7, 2, 8, 10, 20);
+                }
+                if (hook.active) {
+                    if (hook.state === 'shooting') {
+                        hook.x += hook.vx; hook.y += hook.vy;
+                        if (hook.x < 0 || hook.x > WIDTH || hook.y < 0 || hook.y > HEIGHT) hook.state = 'returning';
+                        else {
+                            for (let i = 0; i < enemies.length; i++) {
+                                let e = enemies[i];
+                                if (Math.hypot(hook.x - e.x, hook.y - e.y) < e.radius + 15) {
+                                    hook.state = 'returning'; hook.target = e; e.hookStun = Date.now() + 1000;
+                                    createParticles(hook.x, hook.y, 18, '#00ff00', 4, 9, 2, 12, 10, 25);
+                                    break;
+                                }
+                            }
+                        }
+                    } else if (hook.state === 'returning') {
+                        let dx = player.x - hook.x; let dy = player.y - hook.y; let dist = Math.hypot(dx, dy);
+                        if (dist < hook.speed) {
+                            hook.active = false; hook.state = 'idle'; hook.cooldownEnd = Date.now() + hook.cooldownDuration;
+                            if (hook.target) { hook.target.hookStun = Date.now() + 1000; hook.target = null; }
+                        } else {
+                            hook.x += (dx / dist) * hook.speed; hook.y += (dy / dist) * hook.speed;
+                            if (hook.target && hook.target.health > 0) { hook.target.x = hook.x; hook.target.y = hook.y; }
+                            else { hook.target = null; }
+                        }
+                    }
+                }
+            }
             
             if (pickedUp) {
                 const weapon = weapons[currentWeapon]; const now = Date.now()
@@ -1000,7 +1069,7 @@ function startGame() {
                         else if (dist > idealMax) { const approach = e.speed * 0.65; e.x += (dx / dist) * approach; e.y += (dy / dist) * approach }
                         
                         const now = Date.now(); const shootInterval = 1250
-                        if (now - e.lastShot > shootInterval) {
+                        if (now - e.lastShot > shootInterval && (!e.hookStun || e.hookStun < now)) {
                             e.lastShot = now; const bSpeed = 9.2; const spread = (Math.random() - 0.5) * 0.18; const ebAngle = e.angle + spread
                             enemyBullets.push({ x: e.x + Math.cos(ebAngle) * (e.radius * 0.9), y: e.y + Math.sin(ebAngle) * (e.radius * 0.9), vx: Math.cos(ebAngle) * bSpeed, vy: Math.sin(ebAngle) * bSpeed, damage: Math.floor(16 + wave * 1.6), size: 10, color: '#11ffee', life: 115 })
                             createParticles(e.x + Math.cos(e.angle) * e.radius * 0.9, e.y + Math.sin(e.angle) * e.radius * 0.9, 7, '#11ffee', 3, 8, 2, 6, 7, 16)
@@ -1008,9 +1077,11 @@ function startGame() {
                     } else { e.x += (dx / dist) * e.speed; e.y += (dy / dist) * e.speed }
                     
                     if (dist < player.radius + e.radius && player.invincible <= 0) {
-                        player.health -= e.damage; player.invincible = 55; createExplosion(e.x, e.y)
-                        player.x += (dx / dist) * 20; player.y += (dy / dist) * 20
-                        if (player.health <= 0) endGame()
+                        if (!e.hookStun || e.hookStun < Date.now()) {
+                            player.health -= e.damage; player.invincible = 55; createExplosion(e.x, e.y)
+                            player.x += (dx / dist) * 20; player.y += (dy / dist) * 20
+                            if (player.health <= 0) endGame()
+                        }
                     }
                 }
                 
@@ -1069,7 +1140,14 @@ function startGame() {
             document.getElementById('score-value').textContent = String(Math.floor(score)).padStart(6, '0')
             document.getElementById('wave-value').textContent = String(wave).padStart(2, '0')
             
-            document.querySelectorAll('.weapon-slot').forEach((slot, i) => { slot.classList.toggle('active', i === currentWeapon) })
+            document.querySelectorAll('.weapon-slot:not(#slot-whiplash)').forEach((slot, i) => { slot.classList.toggle('active', i === currentWeapon) })
+            
+            let hookCharge = Math.min(1, Math.max(0, 1 - (hook.cooldownEnd - Date.now()) / hook.cooldownDuration));
+            if (hook.active) hookCharge = 0;
+            const hc1 = document.getElementById('whiplash-charge-top'); if (hc1) hc1.style.width = (hookCharge * 100) + '%';
+            const hc2 = document.getElementById('whiplash-charge-bottom'); if (hc2) hc2.style.width = (hookCharge * 100) + '%';
+            const topUi = document.getElementById('whiplash-hud-top'); if (topUi) { topUi.style.opacity = hookCharge >= 1 ? '1' : '0.4'; topUi.style.boxShadow = hookCharge >= 1 ? '0 0 15px #00ff00, inset 0 0 10px #005500' : 'none'; }
+            const botUi = document.getElementById('slot-whiplash'); if (botUi) { botUi.style.opacity = hookCharge >= 1 ? '1' : '0.4'; botUi.style.filter = hookCharge >= 1 ? 'grayscale(0%)' : 'grayscale(100%)'; botUi.style.boxShadow = hookCharge >= 1 ? '0 0 15px #00ff00, inset 0 0 10px #005500' : 'none'; }
             
             const railgun = weapons[3];
             const chargeBar = document.getElementById('railgun-charge-fill');
@@ -1128,7 +1206,18 @@ function startGame() {
             ctx.fillStyle = '#222222'; ctx.fillRect(18, -7, 38, 14); ctx.fillStyle = '#111111'; ctx.fillRect(-33, -27, 16, 12); ctx.fillRect(-33, 15, 16, 12)
             ctx.shadowBlur = 22; ctx.shadowColor = '#00ffff'; ctx.strokeStyle = '#00ffff'; ctx.lineWidth = 5
             ctx.beginPath(); ctx.moveTo(-25, -14); ctx.lineTo(15, -14); ctx.stroke()
-            ctx.beginPath(); ctx.moveTo(-25, 14); ctx.lineTo(15, 14); ctx.stroke(); ctx.restore()
+            ctx.beginPath(); ctx.moveTo(-25, 14); ctx.lineTo(15, 14); ctx.stroke(); 
+            ctx.fillStyle = '#115511'; ctx.fillRect(-10, -32, 18, 14); // WHIPLASH DEVICE ON ARM
+            ctx.restore()
+            
+            if (pickedUp && hook.active) {
+                ctx.save();
+                ctx.strokeStyle = '#00ff00'; ctx.lineWidth = 4; ctx.shadowBlur = 20; ctx.shadowColor = '#00ff00';
+                ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(hook.x, hook.y); ctx.stroke();
+                ctx.translate(hook.x, hook.y); ctx.rotate(Math.atan2(hook.y - player.y, hook.x - player.x));
+                ctx.fillStyle = '#00ff00'; ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(-12, 14); ctx.lineTo(-5, 0); ctx.lineTo(-12, -14); ctx.fill();
+                ctx.restore();
+            }
             
             if (pickedUp) {
                 for (let i = 0; i < enemies.length; i++) {

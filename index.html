@@ -450,6 +450,13 @@
                 <div class="sys-text-main" style="font-size: 24px; margin-bottom: 8px;">3</div>
                 <div class="sys-text-sub">МИНИГАН</div>
             </div>
+            <div class="weapon-slot sys-panel" id="slot-4">
+                <div class="sys-text-main" style="font-size: 24px; margin-bottom: 8px;">4</div>
+                <div class="sys-text-sub">РЕЙЛГАН</div>
+                <div style="height: 6px; width: 100%; background: rgba(0,0,0,0.5); margin-top: 8px; border: 1px solid #00aaff;">
+                    <div id="railgun-charge-fill" style="height: 100%; width: 100%; background: #00ffff; transition: width 0.1s;"></div>
+                </div>
+            </div>
         </div>
         
         <!-- GAME OVER -->
@@ -580,6 +587,23 @@
                                 </div>
                             </div>
                         </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main" style="font-size: 28px; color:#0088ff; text-shadow: 0 0 20px #0088ff;">4. РЕЙЛГАН</h2>
+                            <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
+                                <div style="flex:1;">
+                                    <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">УРОН:</span> <span class="sys-text-main" style="font-size: 18px; color: #0088ff;">200</span></div>
+                                    <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">ЗАРЯДКА:</span> <span class="sys-text-main" style="font-size: 18px;">10 СЕК</span></div>
+                                    <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">ОСОБЕННОСТЬ:</span> <span class="sys-text-main" style="font-size: 18px;">ПРОБИТИЕ</span></div>
+                                </div>
+                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg); border-left-color: #0088ff; box-shadow: 0 0 40px #0055ff, inset 0 0 20px #0088ff;">
+                                    <div class="unskew">
+                                        <div class="sys-text-main" style="font-size:32px; text-shadow: 0 0 15px #0088ff, 0 0 30px #0055ff;">МАКРО-УРОН</div>
+                                        <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px; color: #88ccff;">Разрушительный луч, пронзающий демонов. Заряжается в фоновом режиме.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     
                     <!-- TAB ВРАГИ + ЯРОСТЬ -->
@@ -682,7 +706,8 @@ let animationFrameId = null;
         let weapons =[
             { id: 0, name: "РЕВОЛЬВЕР", color: "#ffff00", damage: 48, speed: 23, fireRate: 195, count: 1, spread: 0.05, size: 12, lastFired: 0, trail: true },
             { id: 1, name: "ДРОБОВИК", color: "#ff4400", damage: 26, speed: 17, fireRate: 480, count: 8, spread: 0.15, size: 8, lastFired: 0, trail: false },
-            { id: 2, name: "МИНИГАН", color: "#00ffff", damage: 14, speed: 26, fireRate: 38, count: 1, spread: 0.22, size: 9, lastFired: 0, trail: true }
+            { id: 2, name: "МИНИГАН", color: "#00ffff", damage: 14, speed: 26, fireRate: 38, count: 1, spread: 0.22, size: 9, lastFired: 0, trail: true },
+            { id: 3, name: "РЕЙЛГАН", color: "#0088ff", damage: 200, speed: 75, fireRate: 10000, count: 1, spread: 0, size: 8, lastFired: -10000, trail: true, piercing: true }
         ]
         
         let currentWeapon = 0
@@ -905,12 +930,13 @@ function startGame() {
                         bullets.push({
                             x: player.x + Math.cos(player.angle) * 30, y: player.y + Math.sin(player.angle) * 30,
                             vx: Math.cos(angle) * weapon.speed, vy: Math.sin(angle) * weapon.speed,
-                            damage: weapon.damage, size: weapon.size, color: weapon.color, life: 95, trail: !!weapon.trail
+                            damage: weapon.damage, size: weapon.size, color: weapon.color, life: 95, trail: !!weapon.trail, piercing: weapon.piercing, hitList: new Set()
                         })
                     }
                     const muzzleX = player.x + Math.cos(player.angle) * 38, muzzleY = player.y + Math.sin(player.angle) * 38
                     createParticles(muzzleX, muzzleY, 11, weapon.color, 4, 10, 2, 14, 5, 13)
                     if (weapon.id === 2) createParticles(player.x, player.y, 14, '#00ffff', 3, 9, 2, 8, 6, 15)
+                    if (weapon.id === 3) { createParticles(muzzleX, muzzleY, 40, '#0088ff', 5, 20, 5, 30, 10, 35); screenShake = 20; }
                 }
             }
             
@@ -991,14 +1017,18 @@ function startGame() {
                     for (let j = enemies.length - 1; j >= 0; j--) {
                         const e = enemies[j]
                         if (Math.hypot(b.x - e.x, b.y - e.y) < e.radius + b.size + 4) {
-                            e.health -= b.damage; bullets.splice(i, 1)
-                            createParticles(b.x, b.y, 18, '#ffff88', 4, 12, 2, 10, 10, 28)
+                            if (b.piercing && b.hitList.has(e)) continue;
+                            if (b.piercing) b.hitList.add(e);
+                            
+                            e.health -= b.damage;
+                            if (!b.piercing) bullets.splice(i, 1);
+                            createParticles(b.x, b.y, 18, b.color, 4, 12, 2, 10, 10, 28)
                             if (e.health <= 0) {
                                 enemies.splice(j, 1); score += 120 + wave * 45; killsThisWave++
                                 createExplosion(e.x, e.y, true)
                                 if (Math.random() < 0.24) powerups.push({ x: e.x, y: e.y, type: 'health' })
                             }
-                            break
+                            if (!b.piercing) break
                         }
                     }
                 }
@@ -1038,6 +1068,15 @@ function startGame() {
             document.getElementById('wave-value').textContent = String(wave).padStart(2, '0')
             
             document.querySelectorAll('.weapon-slot').forEach((slot, i) => { slot.classList.toggle('active', i === currentWeapon) })
+            
+            const railgun = weapons[3];
+            const chargeBar = document.getElementById('railgun-charge-fill');
+            if (chargeBar && railgun) {
+                let charge = Math.min((Date.now() - railgun.lastFired) / railgun.fireRate, 1);
+                chargeBar.style.width = (charge * 100) + '%';
+                chargeBar.style.backgroundColor = charge >= 1 ? '#00ffff' : '#ff0000';
+                chargeBar.style.boxShadow = charge >= 1 ? '0 0 10px #00ffff' : 'none';
+            }
             
             if (player.health <= 0) endGame()
         }
@@ -1103,7 +1142,10 @@ function startGame() {
                 
                 for (let i = 0; i < bullets.length; i++) {
                     const b = bullets[i]; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx))
-                    ctx.shadowBlur = 26; ctx.shadowColor = b.color; ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(0, 0, b.size, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+                    ctx.shadowBlur = 26; ctx.shadowColor = b.color; ctx.fillStyle = b.color; 
+                    if (b.piercing) { ctx.fillRect(-45, -b.size, 90, b.size * 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(-35, -b.size/2, 70, b.size); }
+                    else { ctx.beginPath(); ctx.arc(0, 0, b.size, 0, Math.PI * 2); ctx.fill(); }
+                    ctx.restore()
                 }
                 for (let i = 0; i < enemyBullets.length; i++) {
                     const b = enemyBullets[i]; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx))
@@ -1151,7 +1193,7 @@ function gameLoop() {
             document.addEventListener('keydown', e => {
                 const keyStr = e.key.toLowerCase(); keys[keyStr] = true
                 if ((keyStr === 'p' || keyStr === 'з') && gameState === 'game' && !gameOverFlag) togglePause()
-                if (pickedUp) { if (e.key === '1') currentWeapon = 0; if (e.key === '2') currentWeapon = 1; if (e.key === '3') currentWeapon = 2 }
+                if (pickedUp) { if (e.key === '1') currentWeapon = 0; if (e.key === '2') currentWeapon = 1; if (e.key === '3') currentWeapon = 2; if (e.key === '4') currentWeapon = 3 }
                 if (e.key === 'Escape' && document.getElementById('game-over').style.display === 'block') document.getElementById('game-over').style.display = 'none'
             })
             document.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false })

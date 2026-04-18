@@ -657,6 +657,14 @@
         
         let WIDTH = 0
         let HEIGHT = 0
+
+// ============================================================================
+// ПАТЧ-ФИКС: ГЛОБАЛЬНЫЕ СИСТЕМНЫЕ ПЕРЕМЕННЫЕ
+// ============================================================================
+// Хранилище всех таймеров интро, чтобы мы могли убить их при пропуске
+let introTimeouts = []; 
+// ID текущего кадра анимации, чтобы предотвратить эффект "скорость x100"
+let animationFrameId = null; 
         
         function resize() {
             WIDTH = window.innerWidth
@@ -742,37 +750,70 @@
             }
         }
         
-        function startIntroSequence() {
-            gameState = 'intro'
-            const introScreen = document.getElementById('intro-screen')
-            introScreen.style.display = 'flex'
+// ============================================================================
+// ФИКС БАГА №2: УМНОЕ ИНТРО С УНИЧТОЖЕНИЕМ ТАЙМЕРОВ
+// ============================================================================
+function startIntroSequence() {
+    gameState = 'intro';
+    const introScreen = document.getElementById('intro-screen');
+    introScreen.style.display = 'flex';
+    
+    const frame1 = document.getElementById('intro-frame-1');
+    const frame2 = document.getElementById('intro-frame-2');
+    
+    // Сбрасываем состояния на случай повторного запуска интро
+    frame1.style.display = 'block';
+    frame1.style.opacity = '1';
+    frame2.style.display = 'none';
+    frame2.style.opacity = '0';
+    document.getElementById('line-1').classList.remove('visible');
+    document.getElementById('line-2').classList.remove('visible');
+    document.getElementById('line-3').classList.remove('visible');
+    introScreen.style.opacity = '1';
+    
+    // Очищаем старые таймеры, если они вдруг остались
+    introTimeouts.forEach(id => clearTimeout(id));
+    introTimeouts = [];
+    
+    // Запускаем новые таймеры и СОХРАНЯЕМ ИХ ID в массив
+    introTimeouts.push(setTimeout(() => document.getElementById('line-1').classList.add('visible'), 400));
+    introTimeouts.push(setTimeout(() => document.getElementById('line-2').classList.add('visible'), 1800));
+    introTimeouts.push(setTimeout(() => document.getElementById('line-3').classList.add('visible'), 3200));
+    
+    introTimeouts.push(setTimeout(() => {
+        frame1.style.transition = 'opacity 1s';
+        frame1.style.opacity = '0';
+        introTimeouts.push(setTimeout(() => {
+            frame1.style.display = 'none';
+            frame2.style.display = 'flex';
+            frame2.style.opacity = '1';
+        }, 900));
+    }, 6200));
+    
+    // Тот самый коварный таймер, который сбрасывал игру через 10.8 сек
+    introTimeouts.push(setTimeout(() => {
+        introScreen.style.transition = 'opacity 1.4s';
+        introScreen.style.opacity = '0';
+        introTimeouts.push(setTimeout(() => {
+            introScreen.style.display = 'none';
+            startGame();
+        }, 1400));
+    }, 10800));
+    
+    // Функция пропуска интро (теперь с полной зачисткой таймеров)
+    const skip = (e) => {
+        if (gameState === 'intro') {
+            // ЖЕСТОКО УБИВАЕМ ВСЕ ФОНОВЫЕ ТАЙМЕРЫ
+            introTimeouts.forEach(id => clearTimeout(id));
+            introTimeouts = []; // Очищаем массив
             
-            const frame1 = document.getElementById('intro-frame-1')
-            const frame2 = document.getElementById('intro-frame-2')
-            
-            setTimeout(() => document.getElementById('line-1').classList.add('visible'), 400)
-            setTimeout(() => document.getElementById('line-2').classList.add('visible'), 1800)
-            setTimeout(() => document.getElementById('line-3').classList.add('visible'), 3200)
-            
-            setTimeout(() => {
-                frame1.style.transition = 'opacity 1s'; frame1.style.opacity = '0'
-                setTimeout(() => {
-                    frame1.style.display = 'none'; frame2.style.display = 'flex'; frame2.style.opacity = '1'
-                }, 900)
-            }, 6200)
-            
-            setTimeout(() => {
-                introScreen.style.transition = 'opacity 1.4s'; introScreen.style.opacity = '0'
-                setTimeout(() => { introScreen.style.display = 'none'; startGame() }, 1400)
-            }, 10800)
-            
-            const skip = (e) => {
-                if (gameState === 'intro') {
-                    introScreen.style.display = 'none'; document.removeEventListener('keydown', skip); startGame()
-                }
-            }
-            document.addEventListener('keydown', skip)
+            introScreen.style.display = 'none';
+            document.removeEventListener('keydown', skip);
+            startGame();
         }
+    };
+    document.addEventListener('keydown', skip);
+}
         
         function startGameFromMenu() {
             const mainMenu = document.getElementById('main-menu')
@@ -780,14 +821,33 @@
             setTimeout(() => { mainMenu.style.display = 'none'; mainMenu.style.opacity = '1'; startIntroSequence() }, 900)
         }
         
-        function startGame() {
-            gameState = 'game'; resetGame(); gameRunning = true; lastTime = Date.now()
-            setTimeout(() => {
-                const creditEl = document.getElementById('credit')
-                creditEl.style.animation = 'none'; void creditEl.offsetWidth; creditEl.style.animation = 'creditAnim 6s forwards ease-out'
-            }, 2200)
-            requestAnimationFrame(gameLoop)
+// ============================================================================
+// ФИКС БАГА №2 (ЧАСТЬ 2): БЕЗОПАСНЫЙ ЗАПУСК ИГРЫ
+// ============================================================================
+function startGame() {
+    gameState = 'game';
+    resetGame();
+    gameRunning = true;
+    lastTime = Date.now();
+    
+    setTimeout(() => {
+        const creditEl = document.getElementById('credit');
+        if(creditEl) {
+            creditEl.style.animation = 'none';
+            void creditEl.offsetWidth; // Trigger reflow
+            creditEl.style.animation = 'creditAnim 6s forwards ease-out';
         }
+    }, 2200);
+    
+    // ПРОВЕРКА БЕЗОПАСНОСТИ: Если цикл уже работает, убиваем его!
+    // Это на 100% гарантирует, что игра никогда не ускорится в 2-100 раз.
+    if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+    }
+    
+    // Запускаем чистый, единственный цикл
+    animationFrameId = requestAnimationFrame(gameLoop);
+}
         
         function resetGame() {
             player.x = WIDTH * 0.22; player.y = HEIGHT * 0.65; player.health = player.maxHealth
@@ -1068,7 +1128,23 @@
             ctx.restore()
         }
         
-        function gameLoop() { if (!isPaused) { update(); draw() }; if (gameRunning) requestAnimationFrame(gameLoop) }
+// ============================================================================
+// ФИКС БАГА №2 (ЧАСТЬ 3): КОНТРОЛИРУЕМЫЙ ИГРОВОЙ ЦИКЛ
+// ============================================================================
+function gameLoop() {
+    if (!isPaused) {
+        update();
+        draw();
+    }
+    
+    if (gameRunning) {
+        // Сохраняем ID следующего кадра
+        animationFrameId = requestAnimationFrame(gameLoop);
+    } else {
+        // Если игра остановлена (смерть/меню), обнуляем ID
+        animationFrameId = null;
+    }
+}
         
         function initControls() {
             window.addEventListener('resize', resize); resize()
@@ -1101,8 +1177,37 @@
             const content = document.getElementById(`tab-content-${tabIndex}`); if (content) content.classList.add('active')
             document.querySelectorAll('.tab-btn').forEach((btn, i) => { btn.classList.toggle('active', i === tabIndex) })
         }
+
+// ============================================================================
+// ФИКС БАГА №1: ПРИНУДИТЕЛЬНОЕ ВОССТАНОВЛЕНИЕ CSS ДЛЯ МЕНЮ ОРУЖИЯ
+// Добавь эту функцию и вызови её один раз при загрузке.
+// ============================================================================
+function fixWeaponMenuBug() {
+    const weaponInfo = document.getElementById('weapon-info');
+    if (weaponInfo) {
+        // Жестко задаем стили через JS, чтобы игнорировать любые ошибки в CSS
+        weaponInfo.style.position = 'absolute';
+        weaponInfo.style.bottom = '40px';
+        weaponInfo.style.left = '50%';
+        weaponInfo.style.transform = 'translateX(-50%)';
+        weaponInfo.style.zIndex = '100'; // Поверх всего остального худа
         
-        window.onload = () => { initControls(); const mainMenu = document.getElementById('main-menu'); mainMenu.style.display = 'flex' }
+        // Убеждаемся, что на старте оно скрыто
+        weaponInfo.style.display = 'none';
+    }
+}
+
+// ============================================================================
+// ОБНОВЛЕННЫЙ WINDOW.ONLOAD (ИНТЕГРАЦИЯ ФИКСОВ)
+// Найди свой window.onload в самом низу и замени на этот:
+// ============================================================================
+window.onload = () => {
+    initControls();
+    fixWeaponMenuBug(); // Вызываем инъекцию фикса для UI оружия
+    
+    const mainMenu = document.getElementById('main-menu');
+    mainMenu.style.display = 'flex';
+};
     </script>
 </body>
 </html>

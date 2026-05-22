@@ -4,8 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>V1: ОЧИСТИТЕЛЬ АДА</title>
-        <link rel="stylesheet" href="./style.css">
-
+    <link rel="stylesheet" href="./style.css">
 </head>
 <body>
     <canvas id="canvas"></canvas>
@@ -31,6 +30,19 @@
             <div class="sys-text-sub" style="font-size: 16px;">СЧЁТ: <span id="score-value" class="sys-text-main" style="font-size: 24px; margin-left: 10px;">000000</span></div>
             <div class="sys-text-sub" style="font-size: 16px;">ВОЛНА: <span id="wave-value" class="sys-text-main" style="font-size: 24px; margin-left: 10px;">01</span></div>
         </div>
+
+        <!-- STYLE METER -->
+        <div id="style-meter" class="sys-panel bar" style="top: 170px; right: 40px; width: 280px; display: flex; flex-direction: column; align-items: flex-end; padding: 15px 20px; transition: opacity 0.3s; display: none;">
+            <div id="style-rank-container" style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 5px;">
+                <div id="style-title" class="sys-text-sub" style="font-size: 11px; text-shadow: none; letter-spacing: 2px;">DESTRUCTIVE</div>
+                <div id="style-rank-text" class="sys-text-main" style="font-size: 46px; font-weight: 900; line-height: 1; text-shadow: 0 0 20px #888888;">D</div>
+            </div>
+            <div style="width: 100%; height: 10px; background: rgba(0,0,0,0.8); border: 1px solid #ff4400; margin-bottom: 8px; transform: skewX(-10deg);">
+                <div id="style-bar-fill" style="height: 100%; width: 0%; background: #888888; box-shadow: 0 0 10px #888888; transition: width 0.1s;"></div>
+            </div>
+            <div id="style-log-box" style="width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; overflow: hidden; max-height: 160px; margin-top: 10px;">
+            </div>
+        </div>
         
         <!-- WEAPONS -->
         <div id="weapon-info" style="flex-direction: column; gap: 8px; bottom: 30px;">
@@ -55,7 +67,7 @@
                 </div>
                 <div class="weapon-slot sys-panel" id="slot-3">
                     <div class="sys-text-main" style="font-size: 24px; margin-bottom: 8px;">3</div>
-                    <div class="sys-text-sub">МИНИГАН</div>
+                    <div class="sys-text-sub">ГВОЗДЕМЁТ</div>
                 </div>
                 <div class="weapon-slot sys-panel" id="slot-4">
                     <div class="sys-text-main" style="font-size: 24px; margin-bottom: 8px;">4</div>
@@ -146,17 +158,17 @@
                     <!-- TAB ОРУЖИЯ -->
                     <div id="tab-content-0" class="tab-content active">
                         <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px; color:#00ff00; text-shadow: 0 0 20px #00ff00;">МЕХАНИЧЕСКАЯ РУКА: ХЛЫСТ</h2>
+                            <h2 class="sys-text-main" style="font-size: 28px; color:#00ff00; text-shadow: 0 0 20px #00ff00;">МЕХАНИЧЕСКАЯ РУКА: ХЛЫСТ &amp; БЛИЖНИЙ БОЙ</h2>
                             <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
                                 <div style="flex:1;">
-                                    <div class="stat" style="border-left-color: #00ff00;"><span class="sys-text-sub">ЦЕЛЬ:</span> <span class="sys-text-main" style="font-size: 18px; color: #00ff00;">1 ВРАГ</span></div>
-                                    <div class="stat" style="border-left-color: #00ff00;"><span class="sys-text-sub">КУЛДАУН:</span> <span class="sys-text-main" style="font-size: 18px;">0.5 СЕК</span></div>
-                                    <div class="stat" style="border-left-color: #00ff00;"><span class="sys-text-sub">КНОПКА:</span> <span class="sys-text-main" style="font-size: 18px;">[ E ]</span></div>
+                                    <div class="stat" style="border-left-color: #00ff00;"><span class="sys-text-sub">ХЛЫСТ [E]:</span> <span class="sys-text-main" style="font-size: 16px; color: #00ff00;">ПРИТЯГИВАНИЕ</span></div>
+                                    <div class="stat" style="border-left-color: #33ccff;"><span class="sys-text-sub">УДАР [F]:</span> <span class="sys-text-main" style="font-size: 16px; color: #33ccff;">КУЛАК FEEDBACKER</span></div>
+                                    <div class="stat" style="border-left-color: #ffff00;"><span class="sys-text-sub">ПАРИРОВАНИЕ:</span> <span class="sys-text-main" style="font-size: 16px; color: #ffff00;">F В ПУЛЮ / МОНЕТУ</span></div>
                                 </div>
                                 <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0); border-left-color: #00ff00; box-shadow: 0 0 40px #005500, inset 0 0 20px #00ff00;">
                                     <div class="unskew">
-                                        <div class="sys-text-main" style="font-size:32px; text-shadow: 0 0 15px #00ff00, 0 0 30px #00aa00;">ПРИТЯЖЕНИЕ</div>
-                                        <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px; color: #88ff88;">Крюк, который мгновенно притягивает демонов прямо к V1. Оглушает врага на 1 секунду после притяжения, мешая ему наносить урон. Летит до края экрана, если промажет.</div>
+                                        <div class="sys-text-main" style="font-size:32px; text-shadow: 0 0 15px #00ff00, 0 0 30px #00aa00;">ОТРАЖЕНИЕ</div>
+                                        <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px; color: #88ff88;">Нажмите [F], чтобы совершить удар кулаком. Удар наносит урон врагам. Если ударить по летящей вражеской пуле или монетке, они спарируются, станут разрушительными снарядами, полетят в направлении прицела, восполнят 100 HP и добавят +500 Стиля!</div>
                                     </div>
                                 </div>
                             </div>
@@ -183,13 +195,14 @@
                                     </div>
                                     <div class="sys-panel" style="flex:1; padding:15px; text-align:center; box-shadow: inset 0 0 15px rgba(255,255,0,0.2);">
                                         <div class="unskew">
-                                            <div class="sys-text-sub" style="font-size:12px;">Бросает монету. Попадание в монету рикошетит в врага с x2 уроном и автонаведением.</div>
+                                            <div class="sys-text-sub" style="font-size:12px;">Бросает монету. Попадание в монету рикошетит в врага с x2 уроном и автонаведением. Можно также ударить монету кулаком!</div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                                <div class="doc-section">
+                        
+                        <div class="doc-section">
                             <h2 class="sys-text-main" style="font-size: 28px;">2. ДРОБОВИК</h2>
                             <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
                                 <div style="flex:1;">
@@ -207,7 +220,7 @@
                         </div>
                         
                         <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px; color:#00ffff; text-shadow: 0 0 20px #00ffff;">3. МИНИГАН</h2>
+                            <h2 class="sys-text-main" style="font-size: 28px; color:#00ffff; text-shadow: 0 0 20px #00ffff;">3. ГВОЗДЕМЁТ</h2>
                             <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
                                 <div style="flex:1;">
                                     <div class="stat"><span class="sys-text-sub">УРОН:</span> <span class="sys-text-main" style="font-size: 18px;">14</span></div>
@@ -217,7 +230,7 @@
                                 <div class="sys-panel blue-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0);">
                                     <div class="unskew">
                                         <div class="sys-text-main" style="font-size:32px;">DPS ≈ 368</div>
-                                        <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px;">Контроль толпы шквальным огнём.</div>
+                                        <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px;">Контроль толпы шквальным огнём металлических гвоздей.</div>
                                     </div>
                                 </div>
                             </div>
@@ -279,6 +292,17 @@
                                 </div>
                             </div>
                         </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main" style="font-size: 28px; color: #ff55ff; text-shadow: 0 0 20px #ff55ff;">SCHISM (ШИЗМ)</h2>
+                            <div class="enemy-type" style="border-left-color: #ff55ff; background: linear-gradient(90deg, rgba(40,0,50,0.9), rgba(100,0,120,0.8));">
+                                <div class="unskew">
+                                    <div class="sys-text-sub" style="margin-bottom:18px; line-height: 1.8;">Двуглавые деформированные демоны. Наносят высокий урон, стреляя веером из 3 фиолетовых сфер горизонтально. Заметно прочнее обычных Stray.</div>
+                                    <div class="stat">Базовое HP: 48 + ⌊волна × 5.8⌋</div>
+                                    <div class="stat">Урон сфер: 13 + волна × 1.3</div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     
                     <div style="text-align:center; margin-top:50px;">
@@ -309,8 +333,6 @@
         <div class="scanlines"></div>
     </div>
 
-        <script src="./game.js"></script>
-
-    
+    <script src="./game.js"></script>
 </body>
 </html>

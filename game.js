@@ -32,13 +32,39 @@ let animationFrameId = null;
             { id: 0, name: "РЕВОЛЬВЕР", color: "#ffff00", damage: 48, speed: 23, fireRate: 195, count: 1, spread: 0.05, size: 12, lastFired: 0, trail: true,
               variants: [{name: "БАЗОВЫЙ", damage: 48}, {name: "МАРКСМАН", damage: 32}], currentVariant: 0 },
             { id: 1, name: "ДРОБОВИК", color: "#ff4400", damage: 26, speed: 17, fireRate: 480, count: 8, spread: 0.15, size: 8, lastFired: 0, trail: false },
-            { id: 2, name: "МИНИГАН", color: "#00ffff", damage: 14, speed: 26, fireRate: 38, count: 1, spread: 0.22, size: 9, lastFired: 0, trail: true },
+            { id: 2, name: "ГВОЗДЕМЁТ", color: "#00ffff", damage: 14, speed: 26, fireRate: 38, count: 1, spread: 0.22, size: 9, lastFired: 0, trail: true },
             { id: 3, name: "РЕЙЛГАН", color: "#0088ff", damage: 200, speed: 75, fireRate: 12000, count: 1, spread: 0, size: 8.1, lastFired: -12000, trail: true, piercing: true }
         ]
         
         let currentWeapon = 0
         let bullets = [], enemies = [], particles =[], powerups = [], spawnIndicators = [], enemyBullets =[], coins = []
         let keys = {}, mouse = { x: 0, y: 0, pressed: false }
+        
+        // Переменные для глобального обновления (Стиль, Кровь, Парирование, Кулак, Стоп-кадр)
+        let bloodDrops = []
+        let freezeFrames = 0
+        let flashActive = 0
+        let stylePoints = 0
+        let styleLog = []
+        let loggedStyleId = 0
+        let lastKillTime = 0
+        let streakKills = 0
+        
+        let punchActive = 0
+        let punchCooldownEnd = 0
+        let punchVisualAngle = 0
+        const PUNCH_COOLDOWN = 320
+        
+        const STYLE_RANKS = [
+            { name: "D", title: "DESTRUCTIVE", color: "#888888", min: 0, max: 1000 },
+            { name: "C", title: "CHAOTIC", color: "#00ff00", min: 1000, max: 2000 },
+            { name: "B", title: "BRUTAL", color: "#0088ff", min: 2000, max: 3500 },
+            { name: "A", title: "ANARCHIC", color: "#ffff00", min: 3500, max: 5000 },
+            { name: "S", title: "SUPREME", color: "#ff8800", min: 5000, max: 7000 },
+            { name: "SS", title: "SSADISTIC", color: "#ff2222", min: 7000, max: 9500 },
+            { name: "SSS", title: "SSSHIELDBREAKER", color: "#ff00ff", min: 9500, max: 12500 },
+            { name: "ULTRAKILL", title: "ULTRAKILL", color: "#ffff00", min: 12500, max: 999999 }
+        ]
         
         let score = 0, wave = 1, killsThisWave = 0, requiredKills = 7
         let gameRunning = false, gameOverFlag = false, gameState = 'menu'
@@ -200,12 +226,206 @@ function startGame() {
     animationFrameId = requestAnimationFrame(gameLoop);
 }
         
+// ============================================================================
+// НОВЫЕ СИСТЕМЫ: КРОВЬ, СТИЛЬ И ПUNCH
+// ============================================================================
+function spawnBlood(x, y, count, force = 1) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (2 + Math.random() * 8) * force;
+        bloodDrops.push({
+            x: x, y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - (1 + Math.random() * 3),
+            size: 3 + Math.random() * 4,
+            life: 140 + Math.random() * 100,
+            maxLife: 240,
+            onFloor: false,
+            floorY: y + (Math.random() - 0.5) * 85
+        });
+    }
+}
+
+function addStylePoints(points, reason) {
+    if (!pickedUp) return;
+    stylePoints += points;
+    
+    styleLog.push({
+        text: `+ ${reason}`,
+        points: points,
+        timer: 70,
+        maxTimer: 70,
+        id: loggedStyleId++
+    });
+    
+    if (styleLog.length > 6) {
+        styleLog.shift();
+    }
+}
+
+function punch() {
+    const now = Date.now();
+    if (now < punchCooldownEnd || !pickedUp) return;
+    punchCooldownEnd = now + PUNCH_COOLDOWN;
+    punchActive = now + 160;
+    punchVisualAngle = player.angle;
+    
+    createParticles(player.x + Math.cos(player.angle) * 20, player.y + Math.sin(player.angle) * 20, 10, '#33ccff', 2, 6, 2, 7, 8, 18);
+    
+    const punchRadius = 135;
+    let parried = false;
+    
+    // 1. Парирование снарядов
+    for (let i = enemyBullets.length - 1; i >= 0; i--) {
+        const b = enemyBullets[i];
+        const dist = Math.hypot(b.x - player.x, b.y - player.y);
+        if (dist <= punchRadius) {
+            const angleToBullet = Math.atan2(b.y - player.y, b.x - player.x);
+            let diff = Math.abs(angleToBullet - player.angle);
+            while (diff > Math.PI) diff = Math.PI * 2 - diff;
+            
+            if (diff < 1.45) {
+                parried = true;
+                
+                bullets.push({
+                    x: b.x, y: b.y,
+                    vx: Math.cos(player.angle) * 34,
+                    vy: Math.sin(player.angle) * 34,
+                    damage: 160,
+                    size: 14,
+                    color: '#ffffff',
+                    life: 120,
+                    trail: true,
+                    piercing: true,
+                    hitList: new Set(),
+                    isParried: true
+                });
+                
+                enemyBullets.splice(i, 1);
+                player.health = Math.min(player.maxHealth, player.health + 100);
+                
+                screenShake = 22;
+                addStylePoints(500, 'PARRY');
+                freezeFrames = 7;
+                flashActive = 12;
+                
+                createParticles(b.x, b.y, 40, '#ffffff', 5, 14, 4, 16, 15, 30);
+                createParticles(b.x, b.y, 25, '#ffff00', 3, 10, 6, 20, 10, 25);
+            }
+        }
+    }
+    
+    // 1.5. Парирование монеты
+    if (!parried) {
+        for (let i = coins.length - 1; i >= 0; i--) {
+            const c = coins[i];
+            const dist = Math.hypot(c.x - player.x, c.y - player.y);
+            if (dist <= punchRadius) {
+                const angleToCoin = Math.atan2(c.y - player.y, c.x - player.x);
+                let diff = Math.abs(angleToCoin - player.angle);
+                while (diff > Math.PI) diff = Math.PI * 2 - diff;
+                
+                if (diff < 1.45) {
+                    parried = true;
+                    coins.splice(i, 1);
+                    
+                    bullets.push({
+                        x: c.x, y: c.y,
+                        vx: Math.cos(player.angle) * 38,
+                        vy: Math.sin(player.angle) * 38,
+                        damage: 220,
+                        size: 16,
+                        color: '#ffffaa',
+                        life: 120,
+                        trail: true,
+                        piercing: true,
+                        hitList: new Set(),
+                        isCoinParried: true
+                    });
+                    
+                    addStylePoints(350, 'FISTFUL OF DOLLAR');
+                    screenShake = 18;
+                    freezeFrames = 5;
+                    flashActive = 8;
+                    
+                    let minDist = Infinity;
+                    let targetE = null;
+                    for (let e of enemies) {
+                        let d = Math.hypot(e.x - c.x, e.y - c.y);
+                        if (d < minDist && d < 1000) { minDist = d; targetE = e; }
+                    }
+                    if (targetE) {
+                        let angle = Math.atan2(targetE.y - c.y, targetE.x - c.x);
+                        let b = bullets[bullets.length - 1];
+                        b.vx = Math.cos(angle) * 38;
+                        b.vy = Math.sin(angle) * 38;
+                    }
+                    
+                    createParticles(c.x, c.y, 30, '#ffff55', 4, 12, 4, 14, 12, 28);
+                    break;
+                }
+            }
+        }
+    }
+    
+    // 2. Нанесение урона врагам кулаком
+    let hitEnemy = false;
+    for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        const dist = Math.hypot(e.x - player.x, e.y - player.y);
+        if (dist <= punchRadius) {
+            const angleToEnemy = Math.atan2(e.y - player.y, e.x - player.x);
+            let diff = Math.abs(angleToEnemy - player.angle);
+            while (diff > Math.PI) diff = Math.PI * 2 - diff;
+            
+            if (diff < 1.3) {
+                hitEnemy = true;
+                e.health -= 65;
+                e.x += Math.cos(player.angle) * 38;
+                e.y += Math.sin(player.angle) * 38;
+                
+                spawnBlood(e.x, e.y, 6, 1.4);
+                createParticles(e.x, e.y, 14, '#00aaff', 3, 8, 3, 9, 8, 18);
+                
+                if (e.health <= 0) {
+                    enemies.splice(j, 1);
+                    score += 150 + wave * 50;
+                    killsThisWave++;
+                    createExplosion(e.x, e.y, true);
+                    spawnBlood(e.x, e.y, 22, 1.6);
+                    addStylePoints(250, 'DISRESPECT');
+                } else {
+                    addStylePoints(40, 'PUNCH');
+                }
+            }
+        }
+    }
+    
+    if (hitEnemy && !parried) {
+        screenShake = Math.max(screenShake, 6);
+    }
+}
+        
         function resetGame() {
             player.x = WIDTH * 0.22; player.y = HEIGHT * 0.65; player.health = player.maxHealth
             score = 0; wave = 1; killsThisWave = 0; requiredKills = 7; bullets = []; enemies = []
             particles =[]; powerups = []; spawnIndicators = []; enemyBullets =[]; pickedUp = false
             gameOverFlag = false; spawnTimer = 0; currentWeapon = 0; screenShake = 0; isPaused = false
             hook.active = false; hook.state = 'idle'; hook.target = null; hook.cooldownEnd = 0;
+            
+            bloodDrops = [];
+            freezeFrames = 0;
+            flashActive = 0;
+            stylePoints = 0;
+            styleLog = [];
+            loggedStyleId = 0;
+            lastKillTime = 0;
+            streakKills = 0;
+            punchActive = 0;
+            punchCooldownEnd = 0;
+            
+            const styleMeter = document.getElementById('style-meter');
+            if (styleMeter) styleMeter.style.display = 'none';
             
             document.getElementById('pause-screen').style.display = 'none'
             pedestalX = WIDTH * 0.72; pedestalY = HEIGHT * 0.48
@@ -264,6 +484,7 @@ function startGame() {
                                 let e = enemies[i];
                                 if (Math.hypot(hook.x - e.x, hook.y - e.y) < e.radius + 15) {
                                     hook.state = 'returning'; hook.target = e; e.hookStun = Date.now() + 1000;
+                                    addStylePoints(40, 'WHIPLASHED');
                                     createParticles(hook.x, hook.y, 18, '#00ff00', 4, 9, 2, 12, 10, 25);
                                     break;
                                 }
@@ -273,6 +494,7 @@ function startGame() {
                         let dx = player.x - hook.x; let dy = player.y - hook.y; let dist = Math.hypot(dx, dy);
                         if (hook.target && hook.target.health > 0) {
                             hook.target.health -= 0.5; // MICRO-DAMAGE!
+                            spawnBlood(hook.target.x, hook.target.y, 1, 0.4);
                             createParticles(hook.target.x, hook.target.y, 1, '#ff0000', 2, 6, 1, 3, 5, 15);
                         }
                         if (dist < hook.speed) {
@@ -368,15 +590,26 @@ function startGame() {
                     const ind = spawnIndicators[i]; ind.life--
                     if (ind.life <= 0) {
                         const scale = 1 + (wave - 1) * 0.08
-                        let enemyType = 'melee'; if (wave >= 10 && Math.random() < 0.32) enemyType = 'ranged'
+                        
+                        let enemyType = 'melee';
+                        const randVal = Math.random();
+                        if (wave >= 3) {
+                            if (randVal < 0.35) enemyType = 'ranged';
+                            else if (randVal < 0.62) enemyType = 'schism';
+                        } else if (wave >= 2) {
+                            if (randVal < 0.38) enemyType = 'ranged';
+                        }
+                        
                         const buffChance = Math.min(0.78, 0.06 + (wave - 1) * 0.037)
                         const isBuffed = Math.random() < buffChance
                         let eRadius, eSpeed, eHealth, eDamage
                         
                         if (enemyType === 'melee') {
                             eRadius = 24 * scale; eSpeed = 2.45 + wave * 0.21; eHealth = 19 + Math.floor(wave * 3.7); eDamage = 8 + Math.floor(wave * 0.7)
-                        } else {
+                        } else if (enemyType === 'ranged') {
                             eRadius = 22 * scale; eSpeed = 1.8 + wave * 0.17; eHealth = 33 + Math.floor(wave * 5.4); eDamage = 10 + Math.floor(wave * 0.85)
+                        } else { // schism
+                            eRadius = 27 * scale; eSpeed = 1.95 + wave * 0.14; eHealth = 48 + Math.floor(wave * 5.8); eDamage = 12 + Math.floor(wave * 0.8)
                         }
                         
                         if (isBuffed) { eHealth = Math.floor(eHealth * 2.3); eSpeed *= 1.16; eDamage = Math.floor(eDamage * 1.42); eRadius *= 1.09 }
@@ -391,16 +624,38 @@ function startGame() {
                     const e = enemies[i]; const dx = player.x - e.x; const dy = player.y - e.y; const dist = Math.hypot(dx, dy) || 1
                     e.angle = Math.atan2(dy, dx)
                     
-                    if (e.type === 'ranged') {
-                        const idealMin = 265, idealMax = 460
+                    if (e.type === 'ranged' || e.type === 'schism') {
+                        const idealMin = e.type === 'schism' ? 220 : 265;
+                        const idealMax = e.type === 'schism' ? 420 : 460;
                         if (dist < idealMin) { const push = e.speed * 1.35; e.x -= (dx / dist) * push; e.y -= (dy / dist) * push }
                         else if (dist > idealMax) { const approach = e.speed * 0.65; e.x += (dx / dist) * approach; e.y += (dy / dist) * approach }
                         
-                        const now = Date.now(); const shootInterval = 1250
+                        const now = Date.now();
+                        const shootInterval = e.type === 'schism' ? 1400 : 1250;
                         if (now - e.lastShot > shootInterval && (!e.hookStun || e.hookStun < now)) {
-                            e.lastShot = now; const bSpeed = 9.2; const spread = (Math.random() - 0.5) * 0.18; const ebAngle = e.angle + spread
-                            enemyBullets.push({ x: e.x + Math.cos(ebAngle) * (e.radius * 0.9), y: e.y + Math.sin(ebAngle) * (e.radius * 0.9), vx: Math.cos(ebAngle) * bSpeed, vy: Math.sin(ebAngle) * bSpeed, damage: Math.floor(16 + wave * 1.6), size: 10, color: '#11ffee', life: 115 })
-                            createParticles(e.x + Math.cos(e.angle) * e.radius * 0.9, e.y + Math.sin(e.angle) * e.radius * 0.9, 7, '#11ffee', 3, 8, 2, 6, 7, 16)
+                            e.lastShot = now;
+                            if (e.type === 'ranged') {
+                                const bSpeed = 9.2; const spread = (Math.random() - 0.5) * 0.18; const ebAngle = e.angle + spread
+                                enemyBullets.push({ x: e.x + Math.cos(ebAngle) * (e.radius * 0.9), y: e.y + Math.sin(ebAngle) * (e.radius * 0.9), vx: Math.cos(ebAngle) * bSpeed, vy: Math.sin(ebAngle) * bSpeed, damage: Math.floor(16 + wave * 1.6), size: 10, color: '#11ffee', life: 115 })
+                                createParticles(e.x + Math.cos(e.angle) * e.radius * 0.9, e.y + Math.sin(e.angle) * e.radius * 0.9, 7, '#11ffee', 3, 8, 2, 6, 7, 16)
+                            } else {
+                                // Шизм стреляет веером по 3 шарам
+                                const bSpeed = 8.4;
+                                const angles = [e.angle - 0.28, e.angle, e.angle + 0.28];
+                                angles.forEach(ang => {
+                                    enemyBullets.push({
+                                        x: e.x + Math.cos(ang) * (e.radius * 0.9),
+                                        y: e.y + Math.sin(ang) * (e.radius * 0.9),
+                                        vx: Math.cos(ang) * bSpeed,
+                                        vy: Math.sin(ang) * bSpeed,
+                                        damage: Math.floor(13 + wave * 1.3),
+                                        size: 11,
+                                        color: '#ff22ff',
+                                        life: 130
+                                    });
+                                });
+                                createParticles(e.x + Math.cos(e.angle) * e.radius * 0.9, e.y + Math.sin(e.angle) * e.radius * 0.9, 12, '#ff22ff', 3, 9, 2, 7, 8, 18)
+                            }
                         }
                     } else { e.x += (dx / dist) * e.speed; e.y += (dy / dist) * e.speed }
                     
@@ -422,12 +677,53 @@ function startGame() {
                             if (b.piercing) b.hitList.add(e);
                             
                             e.health -= b.damage;
+                            spawnBlood(b.x, b.y, 4, 1.2); // Кровь при попадании
                             if (!b.piercing) bullets.splice(i, 1);
                             createParticles(b.x, b.y, 18, b.color, 4, 12, 2, 10, 10, 28)
                             if (e.health <= 0) {
                                 enemies.splice(j, 1); score += 120 + wave * 45; killsThisWave++
                                 createExplosion(e.x, e.y, true)
-                                if (Math.random() < 0.24) powerups.push({ x: e.x, y: e.y, type: 'health' })
+                                
+                                // Взрывное разбрызгивание крови
+                                spawnBlood(e.x, e.y, 22, 1.8);
+                                
+                                // Счётчик стиля при убийствах
+                                const now = Date.now();
+                                if (now - lastKillTime < 900) {
+                                    streakKills++;
+                                } else {
+                                    streakKills = 1;
+                                }
+                                lastKillTime = now;
+                                
+                                let killReason = 'KILL';
+                                let killStyle = 120;
+                                
+                                if (streakKills === 2) { killReason = 'DOUBLE KILL'; killStyle = 220; }
+                                else if (streakKills === 3) { killReason = 'TRIPLE KILL'; killStyle = 350; }
+                                else if (streakKills > 3) { killReason = 'MULTIKILL'; killStyle = 500; }
+                                
+                                // Специфические убийства оружия
+                                if (currentWeapon === 3) {
+                                    killReason = 'CONDUCTOR';
+                                    killStyle += 150;
+                                } else if (b.isCoinParried || b.isParried) {
+                                    killReason = 'CHARGE PARRIED';
+                                    killStyle += 300;
+                                } else if (currentWeapon === 1) { // Дробовик
+                                    const distToPlayer = Math.hypot(e.x - player.x, e.y - player.y);
+                                    if (distToPlayer < 75) {
+                                        killReason = 'PROJECTILE BOOST';
+                                        killStyle += 180;
+                                    }
+                                }
+                                
+                                if (e.buffed) {
+                                    killReason += ' + ENRAGED DOWN';
+                                    killStyle += 200;
+                                }
+                                
+                                addStylePoints(killStyle, killReason);
                             }
                             if (!b.piercing) break
                         }
@@ -452,6 +748,55 @@ function startGame() {
                 if (p.life <= 0) particles.splice(i, 1)
             }
             
+            // Симуляция каплей крови (лечение через кровь)
+            for (let i = bloodDrops.length - 1; i >= 0; i--) {
+                const b = bloodDrops[i];
+                b.life--;
+                
+                if (b.life <= 0) {
+                    bloodDrops.splice(i, 1);
+                    continue;
+                }
+                
+                // Физика полета
+                if (!b.onFloor) {
+                    b.x += b.vx;
+                    b.y += b.vy;
+                    b.vy += 0.28; // гравитация для капель крови
+                    
+                    if (b.y >= b.floorY) {
+                        b.y = b.floorY;
+                        b.vx = 0;
+                        b.vy = 0;
+                        b.onFloor = true;
+                    }
+                }
+                
+                // Притягивание крови к игроку на близком расстоянии (абсорбция)
+                const distToPlayer = Math.hypot(b.x - player.x, b.y - player.y);
+                if (distToPlayer < 110) {
+                    // Сильно притягиваем к игроку
+                    const angle = Math.atan2(player.y - b.y, player.x - b.x);
+                    const pullSpeed = 10.5;
+                    b.x += Math.cos(angle) * pullSpeed;
+                    b.y += Math.sin(angle) * pullSpeed;
+                    b.onFloor = false; // сдвинулась с пола
+                    
+                    if (distToPlayer < player.radius + 8) {
+                        // Сконструируем хил-эффект
+                        if (player.health < player.maxHealth) {
+                            player.health = Math.min(player.maxHealth, player.health + 2.5);
+                        }
+                        
+                        bloodDrops.splice(i, 1);
+                        // Маленькие зеленые или красные брызги в знак лечения
+                        if (Math.random() < 0.15) {
+                            createParticles(player.x, player.y, 1, '#ff3333', 1, 3, 0, 0, 2, 5);
+                        }
+                    }
+                }
+            }
+            
             for (let i = powerups.length - 1; i >= 0; i--) {
                 const p = powerups[i]
                 if (Math.hypot(p.x - player.x, p.y - player.y) < 58) {
@@ -461,6 +806,77 @@ function startGame() {
             }
             
             if (player.invincible > 0) player.invincible--
+            
+            // Спад стиля со временем
+            if (pickedUp && stylePoints > 0) {
+                stylePoints = Math.max(0, stylePoints - 1.15);
+            }
+            
+            // Обновление UI Стиля (ULTRAKILL)
+            const styleMeter = document.getElementById('style-meter');
+            if (styleMeter) {
+                if (pickedUp) {
+                    styleMeter.style.display = 'flex';
+                    
+                    // Находим текущий ранг
+                    let currentRank = STYLE_RANKS[0];
+                    for (let r of STYLE_RANKS) {
+                        if (stylePoints >= r.min) {
+                            currentRank = r;
+                        }
+                    }
+                    
+                    // Вычисляем процент заполнения шкалы ранга
+                    let percent = 0;
+                    if (currentRank.name === "ULTRAKILL") {
+                        percent = 100;
+                    } else {
+                        const range = currentRank.max - currentRank.min;
+                        percent = Math.min(100, Math.max(0, ((stylePoints - currentRank.min) / range) * 100));
+                    }
+                    
+                    // Заполняем поля
+                    const titleEl = document.getElementById('style-title');
+                    const rankEl = document.getElementById('style-rank-text');
+                    const barEl = document.getElementById('style-bar-fill');
+                    const logBox = document.getElementById('style-log-box');
+                    
+                    if (titleEl) {
+                        titleEl.textContent = currentRank.title;
+                        titleEl.style.color = currentRank.color;
+                    }
+                    if (rankEl) {
+                        rankEl.textContent = currentRank.name;
+                        rankEl.style.color = currentRank.color;
+                        rankEl.style.textShadow = `0 0 20px ${currentRank.color}, 0 0 40px ${currentRank.color}`;
+                    }
+                    if (barEl) {
+                        barEl.style.width = percent + '%';
+                        barEl.style.backgroundColor = currentRank.color;
+                        barEl.style.boxShadow = `0 0 10px ${currentRank.color}`;
+                        barEl.parentElement.style.borderColor = currentRank.color;
+                    }
+                    
+                    // Симулируем и отрисовываем лог стиля
+                    let logHtml = '';
+                    for (let i = styleLog.length - 1; i >= 0; i--) {
+                        const sl = styleLog[i];
+                        sl.timer--;
+                        if (sl.timer <= 0) {
+                            styleLog.splice(i, 1);
+                            continue;
+                        }
+                        const op = Math.min(1, sl.timer / 25);
+                        logHtml += `<div class="sys-text-sub" style="font-size: 13px; opacity: ${op}; text-shadow: none; transform: skewX(-5deg); letter-spacing: 1px;">
+                            ${sl.text} <span class="sys-text-main" style="font-size: 13px; color: #ffff00; margin-left: 8px; text-shadow: 0 0 5s #ffff00;">+${sl.points}</span>
+                        </div>`;
+                    }
+                    if (logBox) logBox.innerHTML = logHtml;
+                    
+                } else {
+                    styleMeter.style.display = 'none';
+                }
+            }
             
             const healthPercent = Math.max(0, Math.floor((player.health / player.maxHealth) * 100))
             document.getElementById('health-fill').style.width = healthPercent + '%'
@@ -558,16 +974,105 @@ function startGame() {
                 ctx.restore();
             }
             
+            // Отрисовка каплей крови на полу
+            for (let i = 0; i < bloodDrops.length; i++) {
+                const b = bloodDrops[i];
+                ctx.save();
+                ctx.shadowBlur = b.onFloor ? 4 : 12;
+                ctx.shadowColor = '#ff1111';
+                ctx.fillStyle = '#cc0000';
+                
+                if (b.onFloor) {
+                    ctx.beginPath();
+                    ctx.ellipse(b.x, b.y, b.size * 1.6, b.size * 0.72, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // Отрисовка сокрушающей волны удара кулака Feedbacker [F]
+            if (Date.now() < punchActive) {
+                ctx.save();
+                ctx.translate(player.x, player.y);
+                ctx.rotate(punchVisualAngle);
+                
+                const grad = ctx.createRadialGradient(0, 0, 15, 0, 0, 125);
+                grad.addColorStop(0, 'rgba(51, 204, 255, 0.75)');
+                grad.addColorStop(0.4, 'rgba(0, 170, 255, 0.42)');
+                grad.addColorStop(1, 'rgba(0, 50, 150, 0)');
+                ctx.fillStyle = grad;
+                
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, 125, -0.92, 0.92);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.strokeStyle = '#33ccff';
+                ctx.lineWidth = 4;
+                ctx.shadowBlur = 16;
+                ctx.shadowColor = '#00aaff';
+                ctx.beginPath();
+                ctx.arc(0, 0, 115, -0.92, 0.92);
+                ctx.stroke();
+                
+                ctx.restore();
+            }
+            
             if (pickedUp) {
                 for (let i = 0; i < enemies.length; i++) {
                     const e = enemies[i]; ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.angle + Math.sin(Date.now() / 110) * 0.18)
-                    const bodyColor = e.type === 'ranged' ? (e.buffed ? '#6622aa' : '#441188') : (e.buffed ? '#ee3311' : '#aa1100')
-                    ctx.shadowBlur = 22; ctx.shadowColor = e.buffed ? '#ff8800' : '#ff0000'; ctx.fillStyle = bodyColor; ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, Math.PI * 2); ctx.fill()
-                    ctx.fillStyle = e.buffed ? '#ffcc22' : '#ffdd00'; ctx.beginPath(); ctx.moveTo(-e.radius * 0.7, -e.radius * 0.6); ctx.lineTo(-e.radius * 1.35, -e.radius * 1.45); ctx.lineTo(-e.radius * 0.4, -e.radius * 0.9); ctx.fill()
-                    ctx.beginPath(); ctx.moveTo(e.radius * 0.7, -e.radius * 0.6); ctx.lineTo(e.radius * 1.35, -e.radius * 1.45); ctx.lineTo(e.radius * 0.4, -e.radius * 0.9); ctx.fill()
-                    ctx.shadowBlur = 16; ctx.shadowColor = '#ffff00'; const eyeColor = e.buffed ? '#ff2244' : (e.type === 'ranged' ? '#00ffff' : '#ffff00'); ctx.fillStyle = eyeColor
-                    ctx.fillRect(-e.radius * 0.48, -9, 8, 8); ctx.fillRect(e.radius * 0.32, -9, 8, 8)
-                    if (e.type === 'ranged') { ctx.shadowBlur = 25; ctx.shadowColor = e.buffed ? '#ff00aa' : '#00ffff'; ctx.fillStyle = e.buffed ? '#ff77dd' : '#00bbff'; ctx.fillRect(e.radius * 0.55, -8, 26, 15) }
+                    
+                    let bodyColor = '#aa1100';
+                    let eyeColor = '#ffff00';
+                    let shadowColor = '#ff0000';
+                    
+                    if (e.type === 'ranged') {
+                        bodyColor = e.buffed ? '#6622aa' : '#441188';
+                        eyeColor = e.buffed ? '#ff2244' : '#00ffff';
+                        shadowColor = e.buffed ? '#ff00aa' : '#00ffff';
+                    } else if (e.type === 'schism') {
+                        bodyColor = e.buffed ? '#cc00cc' : '#880088';
+                        eyeColor = e.buffed ? '#ffdd00' : '#ffaaff';
+                        shadowColor = e.buffed ? '#ff00ff' : '#aa00aa';
+                    } else {
+                        bodyColor = e.buffed ? '#ee3311' : '#aa1100';
+                        eyeColor = e.buffed ? '#ffcc22' : '#ffdd00';
+                        shadowColor = e.buffed ? '#ff8800' : '#ff0000';
+                    }
+                    
+                    ctx.shadowBlur = 22; ctx.shadowColor = shadowColor;
+                    
+                    if (e.type === 'schism') {
+                        ctx.fillStyle = bodyColor;
+                        ctx.beginPath();
+                        ctx.arc(-e.radius * 0.45, -e.radius * 0.2, e.radius * 0.7, 0, Math.PI * 2);
+                        ctx.arc(e.radius * 0.45, -e.radius * 0.2, e.radius * 0.7, 0, Math.PI * 2);
+                        ctx.arc(0, e.radius * 0.2, e.radius * 0.9, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        ctx.shadowBlur = 12; ctx.shadowColor = '#ffff00'; ctx.fillStyle = eyeColor;
+                        ctx.fillRect(-e.radius * 0.7, -e.radius * 0.35, 6, 6);
+                        ctx.fillRect(-e.radius * 0.25, -e.radius * 0.35, 6, 6);
+                        ctx.fillRect(e.radius * 0.25, -e.radius * 0.35, 6, 6);
+                        ctx.fillRect(e.radius * 0.7, -e.radius * 0.35, 6, 6);
+                        
+                        ctx.fillStyle = '#222222';
+                        ctx.fillRect(-e.radius * 0.6, -e.radius * 0.7, 10, 10);
+                        ctx.fillRect(e.radius * 0.3, -e.radius * 0.7, 10, 10);
+                    } else {
+                        ctx.fillStyle = bodyColor; ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, Math.PI * 2); ctx.fill()
+                        ctx.fillStyle = e.buffed ? '#ffcc22' : '#ffdd00'; ctx.beginPath(); ctx.moveTo(-e.radius * 0.7, -e.radius * 0.6); ctx.lineTo(-e.radius * 1.35, -e.radius * 1.45); ctx.lineTo(-e.radius * 0.4, -e.radius * 0.9); ctx.fill()
+                        ctx.beginPath(); ctx.moveTo(e.radius * 0.7, -e.radius * 0.6); ctx.lineTo(e.radius * 1.35, -e.radius * 1.45); ctx.lineTo(e.radius * 0.4, -e.radius * 0.9); ctx.fill()
+                        ctx.shadowBlur = 16; ctx.shadowColor = '#ffff00'; ctx.fillStyle = eyeColor
+                        ctx.fillRect(-e.radius * 0.48, -9, 8, 8); ctx.fillRect(e.radius * 0.32, -9, 8, 8)
+                        if (e.type === 'ranged') { ctx.shadowBlur = 25; ctx.shadowColor = e.buffed ? '#ff00aa' : '#00ffff'; ctx.fillStyle = e.buffed ? '#ff77dd' : '#00bbff'; ctx.fillRect(e.radius * 0.55, -8, 26, 15) }
+                    }
+                    
                     if (e.buffed) { ctx.shadowBlur = 30; ctx.shadowColor = '#ffff88'; ctx.globalAlpha = 0.45; ctx.fillStyle = '#ffff00'; ctx.fillRect(-e.radius * 0.65, -e.radius * 0.75, e.radius * 1.3, 7); ctx.globalAlpha = 1 }
                     ctx.restore()
                 }
@@ -613,9 +1118,36 @@ function startGame() {
 // ФИКС БАГА №2 (ЧАСТЬ 3): КОНТРОЛИРУЕМЫЙ ИГРОВОЙ ЦИКЛ
 // ============================================================================
 function gameLoop() {
+    if (freezeFrames > 0) {
+        freezeFrames--;
+        
+        // Отрисуем поверх белый/красный флеш если активен
+        if (flashActive > 0) {
+            ctx.save();
+            ctx.fillStyle = flashActive > 6 ? 'rgba(255,255,255,0.78)' : 'rgba(255,0,0,0.32)';
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+            ctx.restore();
+            flashActive--;
+        }
+        
+        if (gameRunning) {
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+        return;
+    }
+    
     if (!isPaused) {
         update();
         draw();
+    }
+    
+    // Вспышка затухает, даже если стоп-кадры уже закончились
+    if (flashActive > 0) {
+        ctx.save();
+        ctx.fillStyle = `rgba(255,255,255, ${flashActive * 0.05})`;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        ctx.restore();
+        flashActive--;
     }
     
     if (gameRunning) {
@@ -632,6 +1164,7 @@ function gameLoop() {
             document.addEventListener('keydown', e => {
                 const keyStr = e.key.toLowerCase(); keys[keyStr] = true
                 if ((keyStr === 'p' || keyStr === 'з') && gameState === 'game' && !gameOverFlag) togglePause()
+                if (keyStr === 'f' || keyStr === 'а') punch();
                 if (pickedUp) { 
                     if (e.key === '1') {
                         if (currentWeapon === 0) weapons[0].currentVariant = (weapons[0].currentVariant + 1) % 2;

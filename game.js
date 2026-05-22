@@ -842,13 +842,39 @@ function punch() {
                     const logBox = document.getElementById('style-log-box');
                     
                     if (titleEl) {
-                        titleEl.textContent = currentRank.title;
+                        titleEl.textContent = currentRank.name === "ULTRAKILL" ? "MAX" : currentRank.title;
                         titleEl.style.color = currentRank.color;
+                        
+                        // Адаптивный размер шрифта и трекинг для предотвращения выхода за границы
+                        if (currentRank.name === "ULTRAKILL") {
+                            titleEl.style.fontSize = "12px";
+                            titleEl.style.letterSpacing = "2px";
+                        } else if (currentRank.name === "SSS") {
+                            titleEl.style.fontSize = "8px";
+                            titleEl.style.letterSpacing = "1px";
+                        } else if (currentRank.name === "SS") {
+                            titleEl.style.fontSize = "9px";
+                            titleEl.style.letterSpacing = "1px";
+                        } else {
+                            titleEl.style.fontSize = "11px";
+                            titleEl.style.letterSpacing = "2px";
+                        }
                     }
                     if (rankEl) {
                         rankEl.textContent = currentRank.name;
                         rankEl.style.color = currentRank.color;
                         rankEl.style.textShadow = `0 0 20px ${currentRank.color}, 0 0 40px ${currentRank.color}`;
+                        
+                        // Адаптивный размер символов для длинных названий рангов
+                        if (currentRank.name === "ULTRAKILL") {
+                            rankEl.style.fontSize = "22px";
+                        } else if (currentRank.name === "SSS") {
+                            rankEl.style.fontSize = "32px";
+                        } else if (currentRank.name === "SS") {
+                            rankEl.style.fontSize = "38px";
+                        } else {
+                            rankEl.style.fontSize = "46px";
+                        }
                     }
                     if (barEl) {
                         barEl.style.width = percent + '%';

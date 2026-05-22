@@ -375,7 +375,7 @@
         /* ==================== ТИТРЫ (CREDITS) - ОРИГИНАЛ-ЭТАЛОН ==================== */
         #credit {
             position: absolute;
-            bottom: 50px;
+            top: 460px;
             right: -600px;
             pointer-events: none;
             z-index: 80;

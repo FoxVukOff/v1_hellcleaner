@@ -365,12 +365,12 @@
                             <h2 class="sys-text-main doc-heading yellow">ПРОГРЕССИЯ ГЛАВ И ВОЛН</h2>
                             <div class="doc-grid">
                                 <div class="doc-callout">
-                                    <div class="sys-text-main callout-title yellow">PRELUDE (1–5)</div>
-                                    <p class="doc-desc">Волна 1: Filth. Волна 2: +Stray. Волны 3–4: +Schism. Волна 5: босс <span class="yellow-text">MALICIOUS FACE</span>.</p>
+                                    <div class="sys-text-main callout-title yellow">PRELUDE (1–10)</div>
+                                    <p class="doc-desc">Волна 1: Filth. Волна 2: +Stray. Волны 3–4, 6–9: +Schism. Волна 5: босс <span class="yellow-text">MALICIOUS FACE</span>. Волна 10: <span class="yellow-text">ENRAGED MALICIOUS FACE</span> (временно до Cerberus).</p>
                                 </div>
                                 <div class="doc-callout callout-teal">
-                                    <div class="sys-text-main callout-title teal">LIMBO (6+)</div>
-                                    <p class="doc-desc">После победы над боссом тема арены плавно меняется и появляются <span class="teal-text">DRONE</span>. На волне 6 нет Schism, с 7-й — все враги, каждые 5 волн снова босс.</p>
+                                    <div class="sys-text-main callout-title teal">LIMBO (11+)</div>
+                                    <p class="doc-desc">После победы на 10-й волне тема плавно меняется и появляются <span class="teal-text">DRONE</span>. На волне 11 нет Schism, с 12-й — все враги, каждые 5 волн снова босс.</p>
                                 </div>
                             </div>
                         </div>
@@ -378,10 +378,10 @@
                         <div class="doc-section">
                             <h2 class="sys-text-main doc-heading">МЕХАНИКА ЯРОСТИ (ENRAGE)</h2>
                             <p class="doc-desc">
-                                Обычные враги имеют шанс на <span class="yellow-text">ЯРОСТЬ</span>. Шанс растёт с каждой волной (босс не бафается).
+                                Обычные враги имеют шанс на <span class="yellow-text">ЯРОСТЬ</span>. Босс волны 10 всегда в <span class="yellow-text">ENRAGED</span> (временно до добавления Cerberus).
                             </p>
                             <div class="formula-box">
-                                PRELUDE (1–4): 5% + (волна − 1) × 4% • LIMBO (6+): min(70%, 10% + (волна − 5) × 3.5%)
+                                PRELUDE (1–9): min(45%, 4% + (волна − 1) × 4%) • LIMBO (11+): min(70%, 14% + (волна − 10) × 3.5%)
                             </div>
 
                             <div class="enrage-grid">
@@ -405,7 +405,7 @@
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading">ФИЛЬТ (PRELUDE / LIMBO)</h2>
+                            <h2 class="sys-text-main doc-heading">FILTH (PRELUDE / LIMBO)</h2>
                             <div class="enemy-type">
                                 <p class="doc-desc">Быстрые рукопашные демоны. Бегут прямо на V1 и бьют при контакте. В Limbo остаются как источник крови и массовка.</p>
                                 <div class="enemy-stats">
@@ -427,9 +427,9 @@
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading magenta">SCHISM (3–4 И 7+)</h2>
+                            <h2 class="sys-text-main doc-heading magenta">SCHISM (3–4, 6–9 И 12+)</h2>
                             <div class="enemy-type enemy-magenta">
-                                <p class="doc-desc">Двуглавые демоны, стреляющие веером из 3 сфер. Временно исчезают на 6-й волне и возвращаются с 7-й.</p>
+                                <p class="doc-desc">Двуглавые демоны, стреляющие веером из 3 сфер. Временно отдыхают на 11-й волне и возвращаются с 12-й.</p>
                                 <div class="enemy-stats">
                                     <div class="stat stat-magenta"><span class="stat-label">Базовое HP:</span> <span class="stat-value">46 + ⌊волна × 5.2⌋</span></div>
                                     <div class="stat stat-magenta"><span class="stat-label">Урон сфер:</span> <span class="stat-value">⌊12 + волна × 1.2⌋</span></div>
@@ -438,11 +438,11 @@
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading teal">DRONE (LIMBO • С 6-Й ВОЛНЫ)</h2>
+                            <h2 class="sys-text-main doc-heading teal">DRONE (LIMBO • С 11-Й ВОЛНЫ)</h2>
                             <div class="enemy-type enemy-teal">
                                 <p class="doc-desc">Летает по кругу вокруг V1 на дистанции 185–290 px и стреляет плазмо-шарами. На малом HP (&le; 42%) переходит в режим камикадзе, наводится и взрывается при сближении (радиус 120 px, бьёт и врагов рядом!). Отбросьте кулаком [F] ради <span class="teal-text">DRONE BOMBER</span>.</p>
                                 <div class="enemy-stats">
-                                    <div class="stat stat-teal"><span class="stat-label">Базовое HP:</span> <span class="stat-value">38 + ⌊(волна−5) × 4.5⌋</span></div>
+                                    <div class="stat stat-teal"><span class="stat-label">Базовое HP:</span> <span class="stat-value">42 + ⌊(волна−10) × 4.5⌋</span></div>
                                     <div class="stat stat-teal"><span class="stat-label">Взрыв / пуля:</span> <span class="stat-value">24+ / ⌊11 + волна×1.1⌋</span></div>
                                 </div>
                             </div>
@@ -451,7 +451,7 @@
                         <div class="doc-section">
                             <h2 class="sys-text-main doc-heading boss">MALICIOUS FACE (БОСС • КАЖДЫЕ 5 ВОЛН)</h2>
                             <div class="enemy-type enemy-boss">
-                                <p class="doc-desc">Каменный демон-босс финала Prelude (волна 5, далее 10, 15...). Стреляет веером из 4 парируемых сфер и заряжает разрушительный <span class="yellow-text">MALICIOUS BEAM</span> с телеграфом. После первой победы открывает главу <span class="teal-text">LIMBO</span>.</p>
+                                <p class="doc-desc">Каменный демон-босс на 5-й волне Prelude и далее каждые 5 волн. На 10-й волне выходит в постоянном <span class="yellow-text">ENRAGED</span> (временный плейсхолдер до Cerberus): быстрее стреляет веером из 5 сфер и чаще заряжает луч <span class="yellow-text">MALICIOUS BEAM</span>. Победа на 10-й волне открывает <span class="teal-text">LIMBO</span>.</p>
                                 <div class="enemy-stats">
                                     <div class="stat stat-boss"><span class="stat-label">Базовое HP:</span> <span class="stat-value">1100 + (тир−1) × 550</span></div>
                                     <div class="stat stat-boss"><span class="stat-label">Луч / сферы:</span> <span class="stat-value">34+ / ⌊16 + тир×3⌋</span></div>

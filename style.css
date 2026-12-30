@@ -271,6 +271,28 @@ canvas {
     transition: width 0.08s linear;
 }
 
+#boss-bar.enraged {
+    border-left-color: #ff2200;
+    border-top-color: #ff4422;
+    border-bottom-color: #ff4422;
+    background: linear-gradient(90deg, rgba(58, 0, 8, 0.96), rgba(155, 16, 0, 0.92));
+    box-shadow: 0 0 38px rgba(255, 30, 0, 0.85), inset 0 0 22px rgba(255, 110, 0, 0.45);
+}
+
+#boss-bar.enraged .boss-name {
+    color: #ffee66;
+    text-shadow: 0 0 14px #ff0000;
+}
+
+#boss-bar.enraged #boss-fill-container {
+    border-color: #ff3300;
+}
+
+#boss-bar.enraged #boss-fill {
+    background: linear-gradient(90deg, #aa0000, #ff2200, #ffaa00);
+    box-shadow: 0 0 20px #ff2200;
+}
+
 @keyframes chapterBannerAnim {
     0% { opacity: 0; transform: translate(-50%, -44%) scale(0.92); }
     16% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); }

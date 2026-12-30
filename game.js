@@ -588,6 +588,7 @@
         waveText: '',
         chapter: '',
         bossVisible: null,
+        bossEnraged: null,
         bossPct: -1,
         bossText: '',
         weapon: -1,
@@ -655,10 +656,11 @@
         if (isBossWave(w)) return 1;
         if (w === 1) return 6;
         if (w === 2) return 9;
-        if (w === 3) return 12;
-        if (w === 4) return 15;
-        if (w === 6) return 12;
-        return Math.floor(8 + (w - 5) * 3.5);
+        if (w === 3) return 11;
+        if (w === 4) return 13;
+        if (w >= 6 && w <= 9) return 14 + (w - 6) * 2;
+        if (w === 11) return 14;
+        return Math.floor(14 + (w - 11) * 3.5);
     }
 
     function clearChapterBanner() {
@@ -686,25 +688,29 @@
         }, 3650);
     }
 
-    function spawnMaliciousFace(now) {
+    function spawnMaliciousFace(now, forceEnraged = false) {
+        // ВРЕМЕННЫЙ ПЛЕЙСХОЛДЕР: на 10-й волне спавнится постоянно ENRAGED Malicious Face,
+        // пока в игру не добавлен отдельный босс Cerberus!
         const bossTier = Math.max(1, Math.floor(wave / 5));
-        const maxHp = 1100 + (bossTier - 1) * 550;
+        const baseHp = 1100 + (bossTier - 1) * 550;
+        const maxHp = forceEnraged ? Math.floor(baseHp * 1.25) : baseHp;
         const bx = WIDTH / 2;
         const by = Math.max(160, HEIGHT * 0.24);
         const boss = {
             x: bx,
             y: by,
-            radius: Math.min(72, 56 + (bossTier - 1) * 3),
-            speed: 1.35 + bossTier * 0.15,
+            radius: Math.min(76, (56 + (bossTier - 1) * 3) * (forceEnraged ? 1.08 : 1)),
+            speed: (1.35 + bossTier * 0.15) * (forceEnraged ? 1.22 : 1),
             health: maxHp,
             maxHealth: maxHp,
-            damage: 22 + bossTier * 4,
+            damage: Math.floor((22 + bossTier * 4) * (forceEnraged ? 1.2 : 1)),
             angle: Math.atan2(player.y - by, player.x - bx),
             type: 'boss',
             bossTier,
-            buffed: false,
-            lastShot: now - 400,
-            lastBeam: now - 2000,
+            buffed: forceEnraged,
+            isTempCerberusPlaceholder: forceEnraged, // Временно до добавления Cerberus
+            lastShot: now - (forceEnraged ? 700 : 400),
+            lastBeam: now - (forceEnraged ? 2600 : 2000),
             beamChargeEnd: 0,
             beamAngle: 0,
             beamLocked: false,
@@ -714,10 +720,17 @@
         };
         enemies.push(boss);
         activeBoss = boss;
-        createParticles(bx, by, 52, '#ff6622', 6, 18, 3, 12, 18, 42);
-        screenShake = 18;
+        createParticles(bx, by, forceEnraged ? 72 : 52, forceEnraged ? '#ff2200' : '#ff6622', 6, 18, 3, 12, 18, 42);
+        screenShake = forceEnraged ? 24 : 18;
         sfx.bossRoar();
-        spawnFloatingText(bx, by - boss.radius - 18, 'MALICIOUS FACE', '#ffbb66', 18, 72);
+        spawnFloatingText(
+            bx,
+            by - boss.radius - 18,
+            forceEnraged ? 'MALICIOUS FACE [ENRAGED]' : 'MALICIOUS FACE',
+            forceEnraged ? '#ff5522' : '#ffbb66',
+            forceEnraged ? 19 : 18,
+            78
+        );
     }
 
     function pointToSegmentDist(px, py, x1, y1, x2, y2) {
@@ -737,7 +750,7 @@
             y: d.y,
             radius: 120,
             enemyDamage: 85,
-            playerDamage: fromPunch ? 0 : Math.floor(24 + Math.max(0, wave - 5) * 1.2) + (d.buffed ? 8 : 0),
+            playerDamage: fromPunch ? 0 : Math.floor(24 + Math.max(0, wave - 10) * 1.2) + (d.buffed ? 8 : 0),
             fromPunch
         });
     }
@@ -1080,10 +1093,14 @@
         dom.mainMenu.style.opacity = '1';
         renderMenuRecords();
         clearChapterBanner();
-        if (dom.bossBar) dom.bossBar.classList.add('hidden');
+        if (dom.bossBar) {
+            dom.bossBar.classList.add('hidden');
+            dom.bossBar.classList.remove('enraged');
+        }
         if (dom.lowHpVignette) dom.lowHpVignette.style.opacity = '0';
         hudCache.lowHpOp = -1;
         hudCache.bossVisible = null;
+        hudCache.bossEnraged = null;
         if (dom.scanlines) dom.scanlines.style.display = 'block';
 
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
@@ -1155,7 +1172,10 @@
         dom.weaponInfo.classList.add('hidden');
         dom.pauseScreen.classList.add('hidden');
         dom.gameOver.classList.add('hidden');
-        if (dom.bossBar) dom.bossBar.classList.add('hidden');
+        if (dom.bossBar) {
+            dom.bossBar.classList.add('hidden');
+            dom.bossBar.classList.remove('enraged');
+        }
 
         dom.healthFill.style.width = '100%';
         dom.healthText.textContent = `${player.maxHealth} / ${player.maxHealth}`;
@@ -1175,6 +1195,7 @@
         hudCache.waveText = '';
         hudCache.chapter = '';
         hudCache.bossVisible = null;
+        hudCache.bossEnraged = null;
         hudCache.bossPct = -1;
         hudCache.bossText = '';
         hudCache.weapon = -1;
@@ -1635,7 +1656,8 @@
                 themeBlend = themeTarget;
             }
 
-            // Спавн врагов с учётом глав (Prelude 1-4 -> Boss 5 -> Limbo 6+)
+            // Спавн врагов с учётом глав (Prelude 1-10 -> Limbo 11+)
+            // На волне 5 — Malicious Face, на волне 10 — временный ENRAGED Malicious Face до добавления Cerberus
             const bossWaveNow = isBossWave(wave);
             spawnTimer += dt;
             if (bossWaveNow) {
@@ -1647,13 +1669,13 @@
                     }
                 }
             } else {
-                const spawnRate = wave < 5
-                    ? Math.max(66, 124 - (wave - 1) * 14)
-                    : Math.max(52, 102 - (wave - 5) * 3.5);
+                const spawnRate = wave < 10
+                    ? Math.max(58, 124 - (wave - 1) * 8)
+                    : Math.max(48, 96 - (wave - 10) * 3.5);
                 if (spawnTimer > spawnRate) {
                     spawnTimer = 0;
                     if (enemies.length < 110) {
-                        const amount = wave >= 10 ? 1 + Math.floor((wave - 4) / 8) : 1;
+                        const amount = wave >= 12 ? 1 + Math.floor((wave - 8) / 8) : 1;
                         for (let i = 0; i < amount; i++) addSpawnIndicator();
                     }
                 }
@@ -1664,63 +1686,72 @@
                 ind.life -= dt;
                 if (ind.life <= 0) {
                     const scale = 1 + Math.min(0.45, (wave - 1) * 0.045);
-                    let enemyType = 'melee';
+                    let enemyType = 'filth';
                     const randVal = Math.random();
 
                     if (bossWaveNow) {
-                        // На босс-волнах спавнятся лёгкие помощники для крови
-                        enemyType = wave >= 10 && randVal < 0.35 ? 'drone' : 'melee';
+                        // На босс-волнах спавнятся лёгкие помощники для крови (в Prelude дронов ещё нет)
+                        if (wave >= 15 && randVal < 0.40) enemyType = 'drone';
+                        else if (wave === 10 && randVal < 0.25) enemyType = 'stray';
+                        else enemyType = 'filth';
                     } else if (wave === 1) {
-                        enemyType = 'melee';
+                        enemyType = 'filth';
                     } else if (wave === 2) {
-                        enemyType = randVal < 0.35 ? 'ranged' : 'melee';
+                        enemyType = randVal < 0.35 ? 'stray' : 'filth';
                     } else if (wave === 3) {
-                        if (randVal < 0.36) enemyType = 'ranged';
-                        else if (randVal < 0.60) enemyType = 'schism';
-                        else enemyType = 'melee';
+                        if (randVal < 0.38) enemyType = 'stray';
+                        else if (randVal < 0.58) enemyType = 'schism';
+                        else enemyType = 'filth';
                     } else if (wave === 4) {
-                        if (randVal < 0.36) enemyType = 'ranged';
-                        else if (randVal < 0.66) enemyType = 'schism';
-                        else enemyType = 'melee';
-                    } else if (wave === 6) {
+                        if (randVal < 0.38) enemyType = 'stray';
+                        else if (randVal < 0.64) enemyType = 'schism';
+                        else enemyType = 'filth';
+                    } else if (wave >= 6 && wave <= 9) {
+                        // Вторая половина Prelude: Schism становится чаще, дроны появятся только в Limbo (11+)
+                        const strayChance = Math.max(0.34, 0.38 - (wave - 6) * 0.015);
+                        const schismChance = Math.min(0.44, 0.30 + (wave - 6) * 0.045);
+                        if (randVal < strayChance) enemyType = 'stray';
+                        else if (randVal < strayChance + schismChance) enemyType = 'schism';
+                        else enemyType = 'filth';
+                    } else if (wave === 11) {
                         // Первая волна Limbo: знакомим с дронами, Schism временно отдыхает
                         if (randVal < 0.50) enemyType = 'drone';
-                        else if (randVal < 0.70) enemyType = 'ranged';
-                        else enemyType = 'melee';
+                        else if (randVal < 0.70) enemyType = 'stray';
+                        else enemyType = 'filth';
                     } else {
-                        // Limbo 7+: все враги с упором на дронов
+                        // Limbo 12+: все враги с упором на дронов
                         if (randVal < 0.36) enemyType = 'drone';
-                        else if (randVal < 0.60) enemyType = 'ranged';
+                        else if (randVal < 0.60) enemyType = 'stray';
                         else if (randVal < 0.84) enemyType = 'schism';
-                        else enemyType = 'melee';
+                        else enemyType = 'filth';
                     }
 
                     let buffChance = 0;
                     if (bossWaveNow) {
-                        buffChance = wave >= 10 ? 0.1 : 0;
-                    } else if (wave < 5) {
-                        buffChance = 0.05 + (wave - 1) * 0.04;
+                        buffChance = wave >= 15 ? 0.15 : (wave === 10 ? 0.10 : 0);
+                    } else if (wave < 10) {
+                        buffChance = Math.min(0.45, 0.04 + (wave - 1) * 0.04);
                     } else {
-                        buffChance = Math.min(0.70, 0.10 + (wave - 5) * 0.035);
+                        buffChance = Math.min(0.70, 0.14 + (wave - 10) * 0.035);
                     }
                     const isBuffed = Math.random() < buffChance;
                     let eRadius, eSpeed, eHealth, eDamage;
 
-                    if (enemyType === 'melee') {
+                    if (enemyType === 'filth') {
                         eRadius = 24 * scale;
                         eSpeed = 2.35 + wave * 0.16;
                         eHealth = 18 + Math.floor(wave * 3.5);
                         eDamage = 8 + Math.floor(wave * 0.65);
-                    } else if (enemyType === 'ranged') {
+                    } else if (enemyType === 'stray') {
                         eRadius = 22 * scale;
                         eSpeed = 1.75 + wave * 0.13;
                         eHealth = 32 + Math.floor(wave * 4.8);
                         eDamage = 10 + Math.floor(wave * 0.75);
                     } else if (enemyType === 'drone') {
                         eRadius = 20 * scale;
-                        eSpeed = 3.1 + Math.min(2.6, (wave - 5) * 0.12);
-                        eHealth = 38 + Math.floor(Math.max(0, wave - 5) * 4.5);
-                        eDamage = 14 + Math.floor(Math.max(0, wave - 5) * 0.9);
+                        eSpeed = 3.1 + Math.min(2.6, Math.max(0, wave - 10) * 0.12);
+                        eHealth = 42 + Math.floor(Math.max(0, wave - 10) * 4.5);
+                        eDamage = 15 + Math.floor(Math.max(0, wave - 10) * 0.9);
                     } else {
                         eRadius = 27 * scale;
                         eSpeed = 1.85 + wave * 0.12;
@@ -1796,7 +1827,10 @@
                     e.x = Math.max(e.radius + 16, Math.min(WIDTH - e.radius - 16, e.x));
                     e.y = Math.max(e.radius + 130, Math.min(HEIGHT - e.radius - 16, e.y));
 
-                    // Зарядка и выстрел луча MALICIOUS BEAM
+                    // Зарядка и выстрел луча MALICIOUS BEAM (у ENRAGED босса на 10-й волне быстрее и чаще)
+                    const beamCooldown = e.buffed ? 4100 : 5600;
+                    const beamChargeDur = e.buffed ? 740 : 950;
+                    const volleyCooldown = e.buffed ? 1320 : 1850;
                     if (e.beamChargeEnd > 0) {
                         const remain = e.beamChargeEnd - now;
                         if (remain > 220) {
@@ -1814,27 +1848,27 @@
                             const y2 = e.y + Math.sin(e.beamAngle) * len;
                             beams.push({ x1: e.x, y1: e.y, x2, y2, life: 240, maxLife: 240 });
                             sfx.bossBeam();
-                            screenShake = 18;
-                            flashActive = Math.max(flashActive, 7);
-                            createParticles(e.x + Math.cos(e.beamAngle) * e.radius, e.y + Math.sin(e.beamAngle) * e.radius, 28, '#ffdd55', 5, 13, 3, 14, 10, 26);
+                            screenShake = e.buffed ? 22 : 18;
+                            flashActive = Math.max(flashActive, e.buffed ? 9 : 7);
+                            createParticles(e.x + Math.cos(e.beamAngle) * e.radius, e.y + Math.sin(e.beamAngle) * e.radius, 28, e.buffed ? '#ff6622' : '#ffdd55', 5, 13, 3, 14, 10, 26);
 
                             if (player.invincible <= 0 && pointToSegmentDist(player.x, player.y, e.x, e.y, x2, y2) < player.radius + 14) {
-                                player.health -= 34 + e.bossTier * 5;
+                                player.health -= Math.floor((34 + e.bossTier * 5) * (e.buffed ? 1.15 : 1));
                                 player.invincible = 55;
                                 sfx.playerHit();
                                 createParticles(player.x, player.y, 24, '#ff4422', 4, 12, 3, 11, 10, 26);
                                 if (player.health <= 0) endGame();
                             }
                         }
-                    } else if (now - e.lastBeam > 5600) {
-                        e.beamChargeEnd = now + 950;
+                    } else if (now - e.lastBeam > beamCooldown) {
+                        e.beamChargeEnd = now + beamChargeDur;
                         e.beamAngle = e.angle;
                         e.beamLocked = false;
                         sfx.bossCharge();
-                    } else if (now - e.lastShot > 1850) {
+                    } else if (now - e.lastShot > volleyCooldown) {
                         e.lastShot = now;
-                        const bSpeed = 9.2;
-                        const offsets = [-0.27, -0.09, 0.09, 0.27];
+                        const bSpeed = e.buffed ? 10.6 : 9.2;
+                        const offsets = e.buffed ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.27, -0.09, 0.09, 0.27];
                         for (let k = 0; k < offsets.length; k++) {
                             const ang = e.angle + offsets[k];
                             enemyBullets.push({
@@ -1842,16 +1876,16 @@
                                 y: e.y + Math.sin(ang) * (e.radius * 0.9),
                                 vx: Math.cos(ang) * bSpeed,
                                 vy: Math.sin(ang) * bSpeed,
-                                damage: Math.floor(16 + e.bossTier * 3),
-                                size: 13,
-                                color: '#ff5522',
+                                damage: Math.floor((16 + e.bossTier * 3) * (e.buffed ? 1.15 : 1)),
+                                size: e.buffed ? 14 : 13,
+                                color: e.buffed ? '#ff2200' : '#ff5522',
                                 life: 145
                             });
                         }
                         createParticles(
                             e.x + Math.cos(e.angle) * e.radius * 0.9,
                             e.y + Math.sin(e.angle) * e.radius * 0.9,
-                            16, '#ff6622', 4, 10, 2, 8, 8, 18
+                            16, e.buffed ? '#ff2200' : '#ff6622', 4, 10, 2, 8, 8, 18
                         );
                     }
                 } else if (e.type === 'drone') {
@@ -1921,7 +1955,7 @@
                             );
                         }
                     }
-                } else if (e.type === 'ranged' || e.type === 'schism') {
+                } else if (e.type === 'stray' || e.type === 'schism') {
                     const idealMin = e.type === 'schism' ? 220 : 265;
                     const idealMax = e.type === 'schism' ? 420 : 460;
                     if (dist < idealMin) {
@@ -1937,7 +1971,7 @@
                     const shootInterval = e.type === 'schism' ? 1450 : 1300;
                     if (now - e.lastShot > shootInterval && (!e.hookStun || e.hookStun < now)) {
                         e.lastShot = now;
-                        if (e.type === 'ranged') {
+                        if (e.type === 'stray') {
                             const bSpeed = 9.0;
                             const ebAngle = e.angle + (Math.random() - 0.5) * 0.18;
                             enemyBullets.push({
@@ -2070,7 +2104,7 @@
                 spawnTimer = 0;
                 commitRecords(score, wave);
 
-                if (prevWave === 5 && chapter === 'prelude') {
+                if (prevWave === 10 && chapter === 'prelude') {
                     chapter = 'limbo';
                     themeTarget = 1;
                     sfx.themeShift();
@@ -2079,8 +2113,19 @@
                     for (let i = 0; i < 4; i++) addSpawnIndicator();
                 } else if (isBossWave(wave)) {
                     spawnIndicators = [];
-                    spawnMaliciousFace(now);
-                    spawnFloatingText(player.x, player.y - player.radius - 26, `ВОЛНА ${String(wave).padStart(2, '0')} • БОСС`, '#ffbb66', 20, 72);
+                    // ВРЕМЕННЫЙ ПЛЕЙСХОЛДЕР: на 10-й волне спавнится ENRAGED Malicious Face, пока не добавим Cerberus
+                    const isTempEnragedBoss = (wave === 10);
+                    spawnMaliciousFace(now, isTempEnragedBoss);
+                    spawnFloatingText(
+                        player.x,
+                        player.y - player.radius - 26,
+                        isTempEnragedBoss
+                            ? `ВОЛНА ${String(wave).padStart(2, '0')} • ENRAGED БОСС`
+                            : `ВОЛНА ${String(wave).padStart(2, '0')} • БОСС`,
+                        isTempEnragedBoss ? '#ff5522' : '#ffbb66',
+                        20,
+                        72
+                    );
                 } else {
                     sfx.waveUp();
                     spawnFloatingText(player.x, player.y - player.radius - 26, `ВОЛНА ${String(wave).padStart(2, '0')}`, chapter === 'limbo' ? '#55ffbb' : '#ffff00', 22, 68);
@@ -2256,6 +2301,12 @@
             if (dom.bossBar) dom.bossBar.classList.toggle('hidden', !bossAlive);
         }
         if (bossAlive) {
+            const bEnraged = Boolean(activeBoss.buffed);
+            if (hudCache.bossEnraged !== bEnraged) {
+                hudCache.bossEnraged = bEnraged;
+                if (dom.bossBar) dom.bossBar.classList.toggle('enraged', bEnraged);
+                if (dom.bossName) dom.bossName.textContent = bEnraged ? 'MALICIOUS FACE [ENRAGED]' : 'MALICIOUS FACE';
+            }
             const bPct = Math.max(0, Math.round((activeBoss.health / activeBoss.maxHealth) * 200) / 2);
             if (hudCache.bossPct !== bPct) {
                 hudCache.bossPct = bPct;
@@ -2534,7 +2585,7 @@
                 let eyeColor = e.buffed ? '#ffcc22' : '#ffdd00';
                 let shadowColor = e.buffed ? '#ff8800' : '#ff0000';
 
-                if (e.type === 'ranged') {
+                if (e.type === 'stray') {
                     bodyColor = e.buffed ? '#6622aa' : '#441188';
                     eyeColor = e.buffed ? '#ff2244' : '#00ffff';
                     shadowColor = e.buffed ? '#ff00aa' : '#00ffff';
@@ -2548,9 +2599,9 @@
                     eyeColor = e.kamikaze ? '#ffff88' : (e.buffed ? '#ff4488' : '#ff55ee');
                     shadowColor = e.kamikaze ? '#ff3300' : (e.buffed ? '#55ffaa' : '#33ffcc');
                 } else if (e.type === 'boss') {
-                    bodyColor = '#6e5c52';
-                    eyeColor = e.beamChargeEnd > 0 ? '#ffff66' : '#ff3311';
-                    shadowColor = e.beamChargeEnd > 0 ? '#ffcc33' : '#ff4400';
+                    bodyColor = e.buffed ? '#8e382e' : '#6e5c52';
+                    eyeColor = e.beamChargeEnd > 0 ? '#ffff66' : (e.buffed ? '#ffee22' : '#ff3311');
+                    shadowColor = e.beamChargeEnd > 0 ? '#ffcc33' : (e.buffed ? '#ff1100' : '#ff4400');
                 }
 
                 // Телеграф луча MALICIOUS FACE
@@ -2558,9 +2609,10 @@
                     const len = Math.max(WIDTH, HEIGHT) * 1.45;
                     const tx = e.x + Math.cos(e.beamAngle) * len;
                     const ty = e.y + Math.sin(e.beamAngle) * len;
-                    const chargeProg = 1 - Math.max(0, e.beamChargeEnd - now) / 950;
+                    const chargeDur = e.buffed ? 740 : 950;
+                    const chargeProg = 1 - Math.max(0, e.beamChargeEnd - now) / chargeDur;
                     ctx.save();
-                    ctx.strokeStyle = e.beamLocked ? '#ffff55' : 'rgba(255, 170, 50, 0.72)';
+                    ctx.strokeStyle = e.beamLocked ? '#ffff55' : (e.buffed ? 'rgba(255, 70, 30, 0.85)' : 'rgba(255, 170, 50, 0.72)');
                     ctx.lineWidth = e.beamLocked ? 7 + Math.sin(now / 25) * 3 : 2 + chargeProg * 4;
                     ctx.setLineDash(e.beamLocked ? [] : [18, 12]);
                     ctx.beginPath();
@@ -2663,17 +2715,23 @@
                     ctx.fillStyle = eyeColor;
                     ctx.fillRect(-e.radius * 0.48, -9, 8, 8);
                     ctx.fillRect(e.radius * 0.32, -9, 8, 8);
-                    if (e.type === 'ranged') {
+                    if (e.type === 'stray') {
                         ctx.fillStyle = e.buffed ? '#ff77dd' : '#00bbff';
                         ctx.fillRect(e.radius * 0.55, -8, 26, 15);
                     }
                 }
 
                 if (e.buffed) {
-                    ctx.globalAlpha = 0.5;
-                    ctx.fillStyle = '#ffff00';
-                    ctx.fillRect(-e.radius * 0.65, -e.radius * 0.75, e.radius * 1.3, 7);
-                    ctx.globalAlpha = 1;
+                    if (e.type === 'boss') {
+                        ctx.strokeStyle = Math.floor(now / 90) % 2 === 0 ? '#ff3300' : '#ffaa00';
+                        ctx.lineWidth = 5;
+                        ctx.strokeRect(-e.radius * 0.98, -e.radius * 0.98, e.radius * 1.96, e.radius * 1.96);
+                    } else {
+                        ctx.globalAlpha = 0.5;
+                        ctx.fillStyle = '#ffff00';
+                        ctx.fillRect(-e.radius * 0.65, -e.radius * 0.75, e.radius * 1.3, 7);
+                        ctx.globalAlpha = 1;
+                    }
                 }
                 ctx.restore();
             }

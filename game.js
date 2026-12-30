@@ -37,6 +37,8 @@
         mainMenu: document.getElementById('main-menu'),
         startBtn: document.getElementById('start-btn'),
         docsBtn: document.getElementById('docs-btn'),
+        bestScoreValue: document.getElementById('best-score-value'),
+        bestWaveValue: document.getElementById('best-wave-value'),
         docsScreen: document.getElementById('docs-screen'),
         docsScroll: document.getElementById('docs-scroll'),
         docsCloseBtn: document.getElementById('docs-close-btn'),
@@ -205,6 +207,74 @@
     let pauseStartTime = 0;
     let spawnTimer = 0;
     let screenShake = 0;
+
+    /* ==================== РЕКОРДЫ (localStorage) ==================== */
+    const STORAGE_KEY = 'v1_hellcleaner_records_v1';
+    const records = loadRecords();
+    let runStartBestScore = records.bestScore;
+    let runStartBestWave = records.bestWave;
+
+    function sanitizeNonNegInt(value) {
+        const num = Number(value);
+        if (!Number.isFinite(num) || num < 0) return 0;
+        return Math.floor(num);
+    }
+
+    function loadRecords() {
+        try {
+            const raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) return { bestScore: 0, bestWave: 0 };
+            const parsed = JSON.parse(raw);
+            return {
+                bestScore: sanitizeNonNegInt(parsed && parsed.bestScore),
+                bestWave: sanitizeNonNegInt(parsed && parsed.bestWave)
+            };
+        } catch (_err) {
+            return { bestScore: 0, bestWave: 0 };
+        }
+    }
+
+    function saveRecords() {
+        try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        } catch (_err) {
+            // Игнорируем ошибку, если хранилище недоступно
+        }
+    }
+
+    function renderMenuRecords() {
+        if (dom.bestScoreValue) {
+            dom.bestScoreValue.textContent = String(records.bestScore).padStart(6, '0');
+        }
+        if (dom.bestWaveValue) {
+            dom.bestWaveValue.textContent = String(records.bestWave).padStart(2, '0');
+        }
+    }
+
+    function commitRecords(currentScore, currentWave) {
+        const finalScore = sanitizeNonNegInt(currentScore);
+        const finalWave = sanitizeNonNegInt(currentWave);
+        let changed = false;
+
+        if (finalScore > records.bestScore) {
+            records.bestScore = finalScore;
+            changed = true;
+        }
+        if (finalWave > records.bestWave) {
+            records.bestWave = finalWave;
+            changed = true;
+        }
+        if (changed) {
+            saveRecords();
+            renderMenuRecords();
+        }
+        return {
+            finalScore,
+            finalWave,
+            isNewScore: finalScore > runStartBestScore,
+            isNewWave: finalWave > runStartBestWave
+        };
+    }
 
     /* ==================== КЭШИ ДЛЯ ОПТИМИЗАЦИИ РЕНДЕРА И HUD ==================== */
     const MAX_BLOOD = 260;
@@ -474,6 +544,7 @@
         dom.docsScreen.classList.add('hidden');
         dom.mainMenu.classList.remove('hidden');
         dom.mainMenu.style.opacity = '1';
+        renderMenuRecords();
         if (dom.scanlines) dom.scanlines.style.display = 'block';
 
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
@@ -512,6 +583,8 @@
         wave = 1;
         killsThisWave = 0;
         requiredKills = 7;
+        runStartBestScore = records.bestScore;
+        runStartBestWave = records.bestWave;
         gameOverFlag = false;
         spawnTimer = 0;
         screenShake = 0;
@@ -611,9 +684,17 @@
         mouse.pressed = false;
         clearCreditTimer();
 
+        const result = commitRecords(score, wave);
+        const scoreBadge = result.isNewScore ? '<span class="record-badge">НОВЫЙ!</span>' : '';
+        const waveBadge = result.isNewWave ? '<span class="record-badge">НОВАЯ!</span>' : '';
+
         dom.finalScore.innerHTML =
-            `ФИНАЛЬНЫЙ СЧЁТ: <span style="color:#00ffff; text-shadow:0 0 20px #00ffff">${Math.floor(score)}</span>` +
-            `<br><span style="color:#ffcc88;">ВОЛНА: ${wave}</span>`;
+            `ФИНАЛЬНЫЙ СЧЁТ: <span style="color:#00ffff; text-shadow:0 0 20px #00ffff">${result.finalScore}</span>` +
+            `<br><span style="color:#ffcc88;">ВОЛНА: ${result.finalWave}</span>` +
+            `<div class="game-over-records">` +
+            `РЕКОРД: <span style="color:#00ffff; text-shadow:0 0 12px #00ffff">${String(records.bestScore).padStart(6, '0')}</span>${scoreBadge}` +
+            `<br>МАКС. ВОЛНА: <span style="color:#ffff00; text-shadow:0 0 12px #ffaa00">${String(records.bestWave).padStart(2, '0')}</span>${waveBadge}` +
+            `</div>`;
         dom.gameOver.classList.remove('hidden');
     }
 
@@ -1198,6 +1279,7 @@
                 wave++;
                 killsThisWave = 0;
                 requiredKills = Math.floor(5 + wave * 3.8);
+                commitRecords(score, wave);
                 for (let i = 0; i < 3; i++) addSpawnIndicator();
             }
         }
@@ -1909,8 +1991,12 @@
                 currentWeapon = id;
             });
         });
+        window.addEventListener('pagehide', () => {
+            if (gameState === 'game' && pickedUp) commitRecords(score, wave);
+        });
     }
 
     initControls();
+    renderMenuRecords();
     dom.mainMenu.classList.remove('hidden');
 })();

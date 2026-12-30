@@ -54,6 +54,12 @@
         tabContents: Array.from(document.querySelectorAll('.tab-content')),
         pauseScreen: document.getElementById('pause-screen'),
         credit: document.getElementById('credit'),
+        settingsScreen: document.getElementById('settings-screen'),
+        settingsBtn: document.getElementById('settings-btn'),
+        settingsCloseBtn: document.getElementById('settings-close-btn'),
+        volumeSlider: document.getElementById('volume-slider'),
+        volumeValue: document.getElementById('volume-value'),
+        scanlinesToggleBtn: document.getElementById('scanlines-toggle-btn'),
         soundToggleBtn: document.getElementById('sound-toggle-btn'),
         lowHpVignette: document.getElementById('low-hp-vignette'),
         scanlines: document.querySelector('.scanlines')
@@ -149,6 +155,7 @@
     let creditTimeout = null;
     let menuFadeTimeout = null;
     let docsFadeTimeout = null;
+    let settingsFadeTimeout = null;
     let animationFrameId = null;
     let lastFrameTime = 0;
 
@@ -294,16 +301,34 @@
         };
     }
 
-    /* ==================== ЗВУК (Web Audio API) И ВСПОМОГАТЕЛЬНЫЙ СОК ==================== */
+    /* ==================== ЗВУК (Web Audio API), НАСТРОЙКИ И СОК ==================== */
     const MUTE_STORAGE_KEY = 'v1_hellcleaner_muted_v1';
+    const VOLUME_STORAGE_KEY = 'v1_hellcleaner_volume_v1';
+    const SCANLINES_STORAGE_KEY = 'v1_hellcleaner_scanlines_v1';
+    const MAX_MASTER_GAIN = 0.72;
     const MAX_FLOATING_TEXTS = 24;
     let floatingTexts = [];
 
     let soundMuted = false;
+    let soundVolume = 58; // 0..100 (58% ≈ прежние 0.42 masterGain)
+    let scanlinesEnabled = true;
     try {
         soundMuted = window.localStorage.getItem(MUTE_STORAGE_KEY) === '1';
+        const savedVol = window.localStorage.getItem(VOLUME_STORAGE_KEY);
+        if (savedVol !== null) {
+            const parsedVol = Number(savedVol);
+            if (Number.isFinite(parsedVol)) soundVolume = Math.max(0, Math.min(100, Math.round(parsedVol)));
+        }
+        const savedScan = window.localStorage.getItem(SCANLINES_STORAGE_KEY);
+        if (savedScan !== null) scanlinesEnabled = savedScan !== '0';
     } catch (_err) {
         soundMuted = false;
+        soundVolume = 58;
+        scanlinesEnabled = true;
+    }
+
+    function getTargetGain() {
+        return soundMuted ? 0 : (soundVolume / 100) * MAX_MASTER_GAIN;
     }
 
     let audioCtx = null;
@@ -330,7 +355,7 @@
                 compressor.release.value = 0.12;
 
                 masterGain = audioCtx.createGain();
-                masterGain.gain.value = soundMuted ? 0 : 0.42;
+                masterGain.gain.value = getTargetGain();
 
                 compressor.connect(masterGain);
                 masterGain.connect(audioCtx.destination);
@@ -352,29 +377,83 @@
         return audioCtx;
     }
 
-    function updateSoundButton() {
-        if (!dom.soundToggleBtn) return;
-        dom.soundToggleBtn.classList.toggle('muted', soundMuted);
-        dom.soundToggleBtn.setAttribute('aria-pressed', soundMuted ? 'true' : 'false');
-        const label = dom.soundToggleBtn.querySelector('.sound-toggle-label');
-        if (label) label.textContent = soundMuted ? 'ЗВУК: ВЫКЛ' : 'ЗВУК: ВКЛ';
+    function applyScanlinesVisibility(forceHide = false) {
+        if (!dom.scanlines) return;
+        dom.scanlines.style.display = (!forceHide && scanlinesEnabled) ? 'block' : 'none';
+    }
+
+    function updateSettingsUI() {
+        const effectiveMuted = soundMuted || soundVolume === 0;
+        if (dom.soundToggleBtn) {
+            dom.soundToggleBtn.classList.toggle('muted', effectiveMuted);
+            dom.soundToggleBtn.setAttribute('aria-pressed', effectiveMuted ? 'true' : 'false');
+            const label = dom.soundToggleBtn.querySelector('.sound-toggle-label');
+            if (label) label.textContent = effectiveMuted ? 'ВЫКЛ' : 'ВКЛ';
+        }
+        if (dom.volumeSlider) {
+            dom.volumeSlider.value = String(soundVolume);
+        }
+        if (dom.volumeValue) {
+            dom.volumeValue.textContent = `${soundVolume}%`;
+        }
+        if (dom.scanlinesToggleBtn) {
+            dom.scanlinesToggleBtn.classList.toggle('muted', !scanlinesEnabled);
+            dom.scanlinesToggleBtn.setAttribute('aria-pressed', scanlinesEnabled ? 'true' : 'false');
+            const label = dom.scanlinesToggleBtn.querySelector('.scanlines-toggle-label');
+            if (label) label.textContent = scanlinesEnabled ? 'ВКЛ' : 'ВЫКЛ';
+        }
+    }
+
+    function applyMasterGain() {
+        if (masterGain && audioCtx) {
+            masterGain.gain.setTargetAtTime(getTargetGain(), audioCtx.currentTime, 0.015);
+        }
     }
 
     function toggleMute() {
         soundMuted = !soundMuted;
+        if (!soundMuted && soundVolume === 0) {
+            soundVolume = 58;
+            try {
+                window.localStorage.setItem(VOLUME_STORAGE_KEY, String(soundVolume));
+            } catch (_err) {}
+        }
         try {
             window.localStorage.setItem(MUTE_STORAGE_KEY, soundMuted ? '1' : '0');
         } catch (_err) {
             // Игнорируем ошибку, если хранилище недоступно
         }
-        if (masterGain && audioCtx) {
-            masterGain.gain.setTargetAtTime(soundMuted ? 0 : 0.42, audioCtx.currentTime, 0.015);
-        }
-        updateSoundButton();
-        if (!soundMuted) {
+        applyMasterGain();
+        updateSettingsUI();
+        if (!soundMuted && soundVolume > 0) {
             ensureAudio();
             sfx.uiClick();
         }
+    }
+
+    function setVolume(newVol, playPreview = false) {
+        soundVolume = Math.max(0, Math.min(100, Math.round(newVol)));
+        soundMuted = soundVolume === 0;
+        try {
+            window.localStorage.setItem(VOLUME_STORAGE_KEY, String(soundVolume));
+            window.localStorage.setItem(MUTE_STORAGE_KEY, soundMuted ? '1' : '0');
+        } catch (_err) {}
+        applyMasterGain();
+        updateSettingsUI();
+        if (playPreview && soundVolume > 0) {
+            ensureAudio();
+            sfx.uiClick();
+        }
+    }
+
+    function toggleScanlines() {
+        scanlinesEnabled = !scanlinesEnabled;
+        try {
+            window.localStorage.setItem(SCANLINES_STORAGE_KEY, scanlinesEnabled ? '1' : '0');
+        } catch (_err) {}
+        applyScanlinesVisibility(false);
+        updateSettingsUI();
+        sfx.uiClick();
     }
 
     function playTone(freqStart, freqEnd, duration, type = 'sine', volume = 0.25, delay = 0) {
@@ -1101,7 +1180,7 @@
         hudCache.lowHpOp = -1;
         hudCache.bossVisible = null;
         hudCache.bossEnraged = null;
-        if (dom.scanlines) dom.scanlines.style.display = 'block';
+        applyScanlinesVisibility(false);
 
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
     }
@@ -2929,7 +3008,7 @@
         if (docsFadeTimeout !== null) clearTimeout(docsFadeTimeout);
         dom.mainMenu.style.transition = 'opacity 0.35s ease-out';
         dom.mainMenu.style.opacity = '0';
-        if (dom.scanlines) dom.scanlines.style.display = 'none';
+        applyScanlinesVisibility(true);
         docsFadeTimeout = setTimeout(() => {
             docsFadeTimeout = null;
             dom.mainMenu.classList.add('hidden');
@@ -2946,7 +3025,7 @@
         if (docsFadeTimeout !== null) clearTimeout(docsFadeTimeout);
         dom.docsScreen.style.transition = 'opacity 0.35s ease-out';
         dom.docsScreen.style.opacity = '0';
-        if (dom.scanlines) dom.scanlines.style.display = 'block';
+        applyScanlinesVisibility(false);
         docsFadeTimeout = setTimeout(() => {
             docsFadeTimeout = null;
             dom.docsScreen.classList.add('hidden');
@@ -2955,6 +3034,39 @@
             dom.mainMenu.classList.remove('hidden');
             dom.mainMenu.style.opacity = '1';
         }, 350);
+    }
+
+    function openSettings() {
+        sfx.uiClick();
+        if (!dom.settingsScreen) return;
+        updateSettingsUI();
+        if (settingsFadeTimeout !== null) clearTimeout(settingsFadeTimeout);
+        dom.mainMenu.style.transition = 'opacity 0.25s ease-out';
+        dom.mainMenu.style.opacity = '0';
+        settingsFadeTimeout = setTimeout(() => {
+            settingsFadeTimeout = null;
+            dom.mainMenu.classList.add('hidden');
+            dom.mainMenu.style.transition = '';
+            dom.mainMenu.style.opacity = '1';
+            dom.settingsScreen.classList.remove('hidden');
+            dom.settingsScreen.style.opacity = '1';
+        }, 250);
+    }
+
+    function closeSettings() {
+        sfx.uiClick();
+        if (!dom.settingsScreen) return;
+        if (settingsFadeTimeout !== null) clearTimeout(settingsFadeTimeout);
+        dom.settingsScreen.style.transition = 'opacity 0.25s ease-out';
+        dom.settingsScreen.style.opacity = '0';
+        settingsFadeTimeout = setTimeout(() => {
+            settingsFadeTimeout = null;
+            dom.settingsScreen.classList.add('hidden');
+            dom.settingsScreen.style.transition = '';
+            dom.settingsScreen.style.opacity = '1';
+            dom.mainMenu.classList.remove('hidden');
+            dom.mainMenu.style.opacity = '1';
+        }, 250);
     }
 
     /* ==================== УПРАВЛЕНИЕ И ИНИЦИАЛИЗАЦИЯ ==================== */
@@ -2989,6 +3101,10 @@
                     }
                     return;
                 }
+            }
+            if (dom.settingsScreen && !dom.settingsScreen.classList.contains('hidden') && e.key === 'Escape') {
+                closeSettings();
+                return;
             }
             if ((keyStr === 'm' || keyStr === 'ь') && !e.repeat) {
                 toggleMute();
@@ -3035,7 +3151,7 @@
         });
 
         document.addEventListener('mousedown', (e) => {
-            if (e.target.closest('button') || e.target.closest('#docs-screen')) return;
+            if (e.target.closest('button') || e.target.closest('#docs-screen') || e.target.closest('#settings-screen')) return;
             if (e.button === 0 && gameState === 'game' && !isPaused) mouse.pressed = true;
             if (
                 e.button === 2 &&
@@ -3071,6 +3187,19 @@
         dom.startBtn.addEventListener('click', startGameFromMenu);
         dom.docsBtn.addEventListener('click', openDocs);
         dom.docsCloseBtn.addEventListener('click', closeDocs);
+        if (dom.settingsBtn) dom.settingsBtn.addEventListener('click', openSettings);
+        if (dom.settingsCloseBtn) dom.settingsCloseBtn.addEventListener('click', closeSettings);
+        if (dom.volumeSlider) {
+            dom.volumeSlider.addEventListener('input', (e) => {
+                setVolume(Number(e.target.value), false);
+            });
+            dom.volumeSlider.addEventListener('change', (e) => {
+                setVolume(Number(e.target.value), true);
+            });
+        }
+        if (dom.scanlinesToggleBtn) {
+            dom.scanlinesToggleBtn.addEventListener('click', toggleScanlines);
+        }
         dom.restartBtn.addEventListener('click', restartGame);
         if (dom.soundToggleBtn) {
             dom.soundToggleBtn.addEventListener('click', toggleMute);
@@ -3102,7 +3231,8 @@
     }
 
     initControls();
-    updateSoundButton();
+    updateSettingsUI();
+    applyScanlinesVisibility(false);
     renderMenuRecords();
     dom.mainMenu.classList.remove('hidden');
 })();

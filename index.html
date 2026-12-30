@@ -43,7 +43,29 @@
                     <span class="sys-text-sub">ВОЛНА:</span>
                     <span id="wave-value" class="sys-text-main">01</span>
                 </div>
+                <div class="score-row unskew">
+                    <span id="chapter-value" class="chapter-label chapter-prelude">PRELUDE</span>
+                </div>
             </div>
+        </div>
+
+        <!-- BOSS HEALTH BAR -->
+        <div id="boss-bar" class="sys-panel hidden">
+            <div class="unskew boss-bar-inner">
+                <div class="boss-header">
+                    <span id="boss-name" class="sys-text-main boss-name">MALICIOUS FACE</span>
+                    <span id="boss-hp-text" class="sys-text-sub boss-hp-text">1100 / 1100</span>
+                </div>
+                <div id="boss-fill-container">
+                    <div id="boss-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHAPTER TRANSITION BANNER -->
+        <div id="chapter-banner" class="hidden">
+            <div id="chapter-banner-layer" class="sys-text-main chapter-banner-title">ГЛАВА II</div>
+            <div id="chapter-banner-sub" class="sys-text-sub chapter-banner-sub">LIMBO • НОВАЯ ТЕМА И ДРОНЫ</div>
         </div>
 
         <!-- STYLE METER -->
@@ -340,12 +362,26 @@
                     <!-- TAB ВРАГИ + ЯРОСТЬ -->
                     <div id="tab-content-1" class="tab-content">
                         <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading yellow">ПРОГРЕССИЯ ГЛАВ И ВОЛН</h2>
+                            <div class="doc-grid">
+                                <div class="doc-callout">
+                                    <div class="sys-text-main callout-title yellow">PRELUDE (1–5)</div>
+                                    <p class="doc-desc">Волна 1: Filth. Волна 2: +Stray. Волны 3–4: +Schism. Волна 5: босс <span class="yellow-text">MALICIOUS FACE</span>.</p>
+                                </div>
+                                <div class="doc-callout callout-teal">
+                                    <div class="sys-text-main callout-title teal">LIMBO (6+)</div>
+                                    <p class="doc-desc">После победы над боссом тема арены плавно меняется и появляются <span class="teal-text">DRONE</span>. На волне 6 нет Schism, с 7-й — все враги, каждые 5 волн снова босс.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
                             <h2 class="sys-text-main doc-heading">МЕХАНИКА ЯРОСТИ (ENRAGE)</h2>
                             <p class="doc-desc">
-                                Каждый враг имеет шанс на <span class="yellow-text">ЯРОСТЬ</span>. Шанс растёт с каждой волной.
+                                Обычные враги имеют шанс на <span class="yellow-text">ЯРОСТЬ</span>. Шанс растёт с каждой волной (босс не бафается).
                             </p>
                             <div class="formula-box">
-                                ШАНС = min(78%, 6% + (волна − 1) × 3.7%)
+                                PRELUDE (1–4): 5% + (волна − 1) × 4% • LIMBO (6+): min(70%, 10% + (волна − 5) × 3.5%)
                             </div>
 
                             <div class="enrage-grid">
@@ -369,34 +405,56 @@
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading">ФИЛЬТ (МЕЛЕЕ)</h2>
+                            <h2 class="sys-text-main doc-heading">ФИЛЬТ (PRELUDE / LIMBO)</h2>
                             <div class="enemy-type">
-                                <p class="doc-desc">Быстрые рукопашные демоны. Бегут прямо на V1 и бьют при контакте. Самые массовые враги. Легко умирают, но в ярости крайне опасны.</p>
+                                <p class="doc-desc">Быстрые рукопашные демоны. Бегут прямо на V1 и бьют при контакте. В Limbo остаются как источник крови и массовка.</p>
                                 <div class="enemy-stats">
-                                    <div class="stat"><span class="stat-label">Базовое HP:</span> <span class="stat-value">19 + ⌊волна × 3.7⌋</span></div>
-                                    <div class="stat"><span class="stat-label">Базовый урон:</span> <span class="stat-value">8 + ⌊волна × 0.7⌋</span></div>
+                                    <div class="stat"><span class="stat-label">Базовое HP:</span> <span class="stat-value">18 + ⌊волна × 3.5⌋</span></div>
+                                    <div class="stat"><span class="stat-label">Базовый урон:</span> <span class="stat-value">8 + ⌊волна × 0.65⌋</span></div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading purple">STRAY (ДАЛЬНОБОЙНЫЙ)</h2>
+                            <h2 class="sys-text-main doc-heading purple">STRAY (С 2-Й ВОЛНЫ)</h2>
                             <div class="enemy-type enemy-purple">
-                                <p class="doc-desc">Держат дистанцию, стреляют энергетическими снарядами. Умный ИИ. Стараются держать дистанцию 265–460 px. Появляются со 2-й волны.</p>
+                                <p class="doc-desc">Держат дистанцию 265–460 px, стреляют одиночными голубыми снарядами. Удобны для парирования [F].</p>
                                 <div class="enemy-stats">
-                                    <div class="stat stat-purple"><span class="stat-label">Базовое HP:</span> <span class="stat-value">33 + ⌊волна × 5.4⌋</span></div>
-                                    <div class="stat stat-purple"><span class="stat-label">Урон пули:</span> <span class="stat-value">16 + волна × 1.6</span></div>
+                                    <div class="stat stat-purple"><span class="stat-label">Базовое HP:</span> <span class="stat-value">32 + ⌊волна × 4.8⌋</span></div>
+                                    <div class="stat stat-purple"><span class="stat-label">Урон пули:</span> <span class="stat-value">⌊15 + волна × 1.4⌋</span></div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading magenta">SCHISM (ШИЗМ)</h2>
+                            <h2 class="sys-text-main doc-heading magenta">SCHISM (3–4 И 7+)</h2>
                             <div class="enemy-type enemy-magenta">
-                                <p class="doc-desc">Двуглавые деформированные демоны. Наносят высокий урон, стреляя веером из 3 фиолетовых сфер. Заметно прочнее обычных Stray. Появляются с 3-й волны.</p>
+                                <p class="doc-desc">Двуглавые демоны, стреляющие веером из 3 сфер. Временно исчезают на 6-й волне и возвращаются с 7-й.</p>
                                 <div class="enemy-stats">
-                                    <div class="stat stat-magenta"><span class="stat-label">Базовое HP:</span> <span class="stat-value">48 + ⌊волна × 5.8⌋</span></div>
-                                    <div class="stat stat-magenta"><span class="stat-label">Урон сфер:</span> <span class="stat-value">13 + волна × 1.3</span></div>
+                                    <div class="stat stat-magenta"><span class="stat-label">Базовое HP:</span> <span class="stat-value">46 + ⌊волна × 5.2⌋</span></div>
+                                    <div class="stat stat-magenta"><span class="stat-label">Урон сфер:</span> <span class="stat-value">⌊12 + волна × 1.2⌋</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading teal">DRONE (LIMBO • С 6-Й ВОЛНЫ)</h2>
+                            <div class="enemy-type enemy-teal">
+                                <p class="doc-desc">Летает по кругу вокруг V1 на дистанции 185–290 px и стреляет плазмо-шарами. На малом HP (&le; 42%) переходит в режим камикадзе, наводится и взрывается при сближении (радиус 120 px, бьёт и врагов рядом!). Отбросьте кулаком [F] ради <span class="teal-text">DRONE BOMBER</span>.</p>
+                                <div class="enemy-stats">
+                                    <div class="stat stat-teal"><span class="stat-label">Базовое HP:</span> <span class="stat-value">38 + ⌊(волна−5) × 4.5⌋</span></div>
+                                    <div class="stat stat-teal"><span class="stat-label">Взрыв / пуля:</span> <span class="stat-value">24+ / ⌊11 + волна×1.1⌋</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading boss">MALICIOUS FACE (БОСС • КАЖДЫЕ 5 ВОЛН)</h2>
+                            <div class="enemy-type enemy-boss">
+                                <p class="doc-desc">Каменный демон-босс финала Prelude (волна 5, далее 10, 15...). Стреляет веером из 4 парируемых сфер и заряжает разрушительный <span class="yellow-text">MALICIOUS BEAM</span> с телеграфом. После первой победы открывает главу <span class="teal-text">LIMBO</span>.</p>
+                                <div class="enemy-stats">
+                                    <div class="stat stat-boss"><span class="stat-label">Базовое HP:</span> <span class="stat-value">1100 + (тир−1) × 550</span></div>
+                                    <div class="stat stat-boss"><span class="stat-label">Луч / сферы:</span> <span class="stat-value">34+ / ⌊16 + тир×3⌋</span></div>
                                 </div>
                             </div>
                         </div>

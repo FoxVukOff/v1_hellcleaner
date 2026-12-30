@@ -75,8 +75,10 @@
     // Пока false, на 10-й волне по-прежнему спавнится временный ENRAGED Malicious Face.
     const ENABLE_CERBERUS_TEST = false;
     const CERBERUS_TEST_CONFIG = {
-        baseHp: 1550,
-        hpPerTier: 650,
+        pairCount: 2,
+        pairSpreadX: 165,
+        baseHp: 1150,
+        hpPerTier: 500,
         radius: 46,
         baseSpeed: 1.65,
         speedPerTier: 0.12,
@@ -93,9 +95,10 @@
         stompRadius: 175,
         stompCooldownMs: 4200,
         recoverMs: 450,
-        enrageHpRatio: 0.5,
-        enrageCooldownMult: 0.76,
-        enrageDashMult: 1.18
+        enrageOnPartnerDeath: true,
+        enrageSpeedMult: 1.18,
+        enrageCooldownMult: 0.72,
+        enrageDashMult: 1.22
     };
 
     const STYLE_RANKS = [
@@ -760,6 +763,7 @@
     }
 
     function getRequiredKills(w) {
+        if (w === 10 && ENABLE_CERBERUS_TEST) return CERBERUS_TEST_CONFIG.pairCount;
         if (isBossWave(w)) return 1;
         if (w === 1) return 6;
         if (w === 2) return 9;
@@ -862,61 +866,92 @@
         });
     }
 
-    function spawnCerberusTest(now) {
-        // TEST: прототип каменного стража Cerberus (выключен через ENABLE_CERBERUS_TEST = false)
-        const bossTier = Math.max(1, Math.floor(wave / 5));
-        const maxHp = CERBERUS_TEST_CONFIG.baseHp + (bossTier - 1) * CERBERUS_TEST_CONFIG.hpPerTier;
-        const bx = WIDTH / 2;
-        const by = Math.max(170, HEIGHT * 0.26);
-        const boss = {
-            x: bx,
-            y: by,
-            radius: CERBERUS_TEST_CONFIG.radius,
-            speed: CERBERUS_TEST_CONFIG.baseSpeed + bossTier * CERBERUS_TEST_CONFIG.speedPerTier,
-            health: maxHp,
-            maxHealth: maxHp,
-            damage: 24 + bossTier * 4,
-            angle: Math.atan2(player.y - by, player.x - bx),
-            type: 'boss',
-            bossKind: 'cerberus',
-            test: true,
-            bossTier,
-            buffed: false,
-            state: 'stalk', // 'stalk' | 'dash_windup' | 'dash' | 'throw_windup' | 'stomp_windup' | 'recover'
-            stateEndsAt: 0,
-            dashAngle: 0,
-            dashHitPlayer: false,
-            lastDash: now - 1600,
-            lastOrb: now - 1200,
-            lastStomp: now - 2200,
-            hookStun: 0,
-            exploded: false
-        };
-        enemies.push(boss);
-        activeBoss = boss;
-        createParticles(bx, by, 58, '#ff9944', 5, 16, 3, 12, 16, 40);
-        screenShake = 20;
+    function enrageCerberusTest(e, label = 'CERBERUS ENRAGED!') {
+        if (!e || e.buffed || e.health <= 0) return false;
+        e.buffed = true;
+        e.speed *= CERBERUS_TEST_CONFIG.enrageSpeedMult;
+        screenShake = Math.max(screenShake, 22);
+        flashActive = Math.max(flashActive, 8);
         sfx.bossRoar();
-        spawnFloatingText(bx, by - boss.radius - 18, 'CERBERUS [TEST]', '#ffdd88', 18, 72);
-        return boss;
+        createParticles(e.x, e.y, 44, '#ff2200', 5, 14, 3, 12, 14, 34);
+        spawnFloatingText(e.x, e.y - e.radius - 20, label, '#ff4422', 20, 74);
+        return true;
+    }
+
+    function spawnCerberusTest(now) {
+        // TEST: пара каменных стражей Cerberus как в ULTRAKILL (выключено через ENABLE_CERBERUS_TEST = false)
+        const cfg = CERBERUS_TEST_CONFIG;
+        const bossTier = Math.max(1, Math.floor(wave / 5));
+        const maxHp = cfg.baseHp + (bossTier - 1) * cfg.hpPerTier;
+        const by = Math.max(170, HEIGHT * 0.26);
+        const spread = Math.min(cfg.pairSpreadX, Math.max(96, WIDTH * 0.22));
+        const pairId = `cerberus-w${wave}`;
+        const spawned = [];
+
+        for (let i = 0; i < cfg.pairCount; i++) {
+            const side = cfg.pairCount === 1 ? 0 : (i === 0 ? -1 : 1);
+            const bx = Math.max(cfg.radius + 24, Math.min(WIDTH - cfg.radius - 24, WIDTH / 2 + side * spread));
+            const staggerMs = i * 950;
+            const boss = {
+                x: bx,
+                y: by,
+                radius: cfg.radius,
+                speed: cfg.baseSpeed + bossTier * cfg.speedPerTier,
+                health: maxHp,
+                maxHealth: maxHp,
+                damage: 24 + bossTier * 4,
+                angle: Math.atan2(player.y - by, player.x - bx),
+                type: 'boss',
+                bossKind: 'cerberus',
+                pairId,
+                pairIndex: i,
+                test: true,
+                bossTier,
+                buffed: false,
+                state: 'stalk', // 'stalk' | 'dash_windup' | 'dash' | 'throw_windup' | 'stomp_windup' | 'recover'
+                stateEndsAt: 0,
+                dashAngle: 0,
+                dashHitPlayer: false,
+                lastDash: now - 1600 + staggerMs,
+                lastOrb: now - 1200 + (i === 0 ? 450 : 0),
+                lastStomp: now - 2200 + staggerMs * 0.5,
+                hookStun: 0,
+                exploded: false
+            };
+            enemies.push(boss);
+            spawned.push(boss);
+            createParticles(bx, by, 42, '#ff9944', 5, 16, 3, 12, 16, 40);
+            spawnFloatingText(bx, by - boss.radius - 18, `CERBERUS ${i + 1} [TEST]`, '#ffdd88', 16, 70);
+        }
+
+        activeBoss = spawned[0] || null;
+        screenShake = 22;
+        sfx.bossRoar();
+        return spawned;
     }
 
     function stepCerberusTestAI(e, dist, edx, edy, dt, now) {
         const cfg = CERBERUS_TEST_CONFIG;
-        // Переход во 2-ю фазу ENRAGED при <= 50% HP
-        if (!e.buffed && e.health > 0 && e.health <= e.maxHealth * cfg.enrageHpRatio) {
-            e.buffed = true;
-            e.speed *= 1.15;
-            screenShake = 22;
-            flashActive = Math.max(flashActive, 8);
-            sfx.bossRoar();
-            createParticles(e.x, e.y, 44, '#ff2200', 5, 14, 3, 12, 14, 34);
-            spawnFloatingText(e.x, e.y - e.radius - 20, 'CERBERUS ENRAGED!', '#ff4422', 20, 74);
-        }
-
+        // Как в ULTRAKILL, Cerberus НЕ впадает в ярость по порогу HP —
+        // он становится ENRAGED, только когда погибает второй страж пары (см. recordEnemyKill).
         const cdMult = e.buffed ? cfg.enrageCooldownMult : 1;
         const nx = edx / dist;
         const ny = edy / dist;
+
+        // Мягкое разведение, чтобы два стража не слипались в одну точку
+        for (let i = 0; i < enemies.length; i++) {
+            const other = enemies[i];
+            if (other === e || other.health <= 0 || other.bossKind !== 'cerberus') continue;
+            const sx = e.x - other.x;
+            const sy = e.y - other.y;
+            const sd = Math.hypot(sx, sy);
+            const minSep = e.radius + other.radius + 14;
+            if (sd > 0.001 && sd < minSep) {
+                const push = ((minSep - sd) / minSep) * 2.1 * dt;
+                e.x += (sx / sd) * push;
+                e.y += (sy / sd) * push;
+            }
+        }
 
         if (e.state === 'stalk') {
             e.x += nx * e.speed * dt;
@@ -1021,18 +1056,54 @@
     function recordEnemyKill(e, source, bullet) {
         if (e.type === 'boss') {
             const isCerberus = e.bossKind === 'cerberus';
+            if (isCerberus) {
+                const survivors = enemies.filter(
+                    (other) => other !== e && other.type === 'boss' && other.bossKind === 'cerberus' && other.pairId === e.pairId && other.health > 0
+                );
+                if (survivors.length > 0) {
+                    activeBoss = survivors[0];
+                    if (CERBERUS_TEST_CONFIG.enrageOnPartnerDeath) {
+                        survivors.forEach((partner) => enrageCerberusTest(partner, 'ENRAGED!'));
+                    }
+                    score += 900 + wave * 90;
+                    killsThisWave++;
+                    createExplosion(e.x, e.y, true);
+                    createParticles(e.x, e.y, 58, '#ffbb66', 6, 18, 4, 14, 20, 48);
+                    spawnBlood(e.x, e.y, 32, 1.8);
+                    freezeFrames = 8;
+                    flashActive = 12;
+                    screenShake = 26;
+                    sfx.bossDown();
+                    addStylePoints(900, 'CERBERUS DOWN');
+                    spawnFloatingText(e.x, e.y - 24, '1 DOWN • ENRAGED!', '#ff6633', 20, 74);
+                    return;
+                }
+                activeBoss = null;
+                score += 1200 + wave * 120;
+                killsThisWave++;
+                createExplosion(e.x, e.y, true);
+                createParticles(e.x, e.y, 70, '#ffbb66', 7, 20, 4, 15, 22, 55);
+                spawnBlood(e.x, e.y, 38, 2.0);
+                freezeFrames = 10;
+                flashActive = 16;
+                screenShake = 30;
+                sfx.bossDown();
+                addStylePoints(1400, 'CERBERUS DUO DOWN');
+                spawnFloatingText(e.x, e.y - 24, 'CERBERUS DUO DOWN!', '#ffdd66', 22, 72);
+                return;
+            }
             activeBoss = null;
             score += 1200 + wave * 120;
             killsThisWave++;
             createExplosion(e.x, e.y, true);
-            createParticles(e.x, e.y, 70, isCerberus ? '#ffbb66' : '#ffaa44', 7, 20, 4, 15, 22, 55);
+            createParticles(e.x, e.y, 70, '#ffaa44', 7, 20, 4, 15, 22, 55);
             spawnBlood(e.x, e.y, 38, 2.0);
             freezeFrames = 10;
             flashActive = 16;
             screenShake = 30;
             sfx.bossDown();
-            addStylePoints(isCerberus ? 1400 : 1200, isCerberus ? 'CERBERUS DOWN' : 'MALICIOUS DOWN');
-            spawnFloatingText(e.x, e.y - 24, isCerberus ? 'CERBERUS DOWN!' : 'MALICIOUS DOWN!', '#ffdd66', 22, 72);
+            addStylePoints(1200, 'MALICIOUS DOWN');
+            spawnFloatingText(e.x, e.y - 24, 'MALICIOUS DOWN!', '#ffdd66', 22, 72);
             return;
         }
 
@@ -2391,7 +2462,7 @@
                     // TEST: Cerberus подключится на 10-й волне только при ENABLE_CERBERUS_TEST = true
                     if (wave === 10 && ENABLE_CERBERUS_TEST) {
                         spawnCerberusTest(now);
-                        spawnFloatingText(player.x, player.y - player.radius - 26, `ВОЛНА ${String(wave).padStart(2, '0')} • CERBERUS`, '#ffdd88', 20, 72);
+                        spawnFloatingText(player.x, player.y - player.radius - 26, `ВОЛНА ${String(wave).padStart(2, '0')} • CERBERUS DUO`, '#ffdd88', 20, 72);
                     } else {
                         // ВРЕМЕННЫЙ ПЛЕЙСХОЛДЕР: на 10-й волне спавнится ENRAGED Malicious Face, пока не включим Cerberus
                         const isTempEnragedBoss = (wave === 10);
@@ -2576,27 +2647,33 @@
             }
         }
 
-        const bossAlive = Boolean(activeBoss && activeBoss.health > 0 && enemies.includes(activeBoss));
+        const livingBosses = enemies.filter((en) => en.type === 'boss' && en.health > 0);
+        const cerberusPairAlive = livingBosses.filter((en) => en.bossKind === 'cerberus');
+        const bossAlive = cerberusPairAlive.length > 0 || Boolean(activeBoss && activeBoss.health > 0 && enemies.includes(activeBoss));
         if (hudCache.bossVisible !== bossAlive) {
             hudCache.bossVisible = bossAlive;
             if (dom.bossBar) dom.bossBar.classList.toggle('hidden', !bossAlive);
         }
         if (bossAlive) {
-            const bEnraged = Boolean(activeBoss.buffed);
-            const bKind = activeBoss.bossKind || 'malicious';
-            if (hudCache.bossEnraged !== bEnraged || hudCache.bossKind !== bKind) {
+            const isCerbHud = cerberusPairAlive.length > 0;
+            const bEnraged = isCerbHud ? cerberusPairAlive.some((en) => en.buffed) : Boolean(activeBoss.buffed);
+            const bLabel = isCerbHud
+                ? (cerberusPairAlive.length > 1 ? 'CERBERUS DUO' : (bEnraged ? 'CERBERUS [ENRAGED]' : 'CERBERUS'))
+                : (bEnraged ? 'MALICIOUS FACE [ENRAGED]' : 'MALICIOUS FACE');
+            if (hudCache.bossEnraged !== bEnraged || hudCache.bossKind !== bLabel) {
                 hudCache.bossEnraged = bEnraged;
-                hudCache.bossKind = bKind;
+                hudCache.bossKind = bLabel;
                 if (dom.bossBar) dom.bossBar.classList.toggle('enraged', bEnraged);
-                const baseLabel = bKind === 'cerberus' ? 'CERBERUS' : 'MALICIOUS FACE';
-                if (dom.bossName) dom.bossName.textContent = bEnraged ? `${baseLabel} [ENRAGED]` : baseLabel;
+                if (dom.bossName) dom.bossName.textContent = bLabel;
             }
-            const bPct = Math.max(0, Math.round((activeBoss.health / activeBoss.maxHealth) * 200) / 2);
+            const curHp = isCerbHud ? cerberusPairAlive.reduce((s, en) => s + Math.max(0, en.health), 0) : Math.max(0, activeBoss.health);
+            const maxHpTotal = isCerbHud ? cerberusPairAlive.reduce((s, en) => s + en.maxHealth, 0) : activeBoss.maxHealth;
+            const bPct = Math.max(0, Math.round((curHp / Math.max(1, maxHpTotal)) * 200) / 2);
             if (hudCache.bossPct !== bPct) {
                 hudCache.bossPct = bPct;
                 if (dom.bossFill) dom.bossFill.style.width = `${bPct}%`;
             }
-            const bText = `${Math.max(0, Math.ceil(activeBoss.health))} / ${activeBoss.maxHealth}`;
+            const bText = `${Math.max(0, Math.ceil(curHp))} / ${maxHpTotal}`;
             if (hudCache.bossText !== bText) {
                 hudCache.bossText = bText;
                 if (dom.bossHpText) dom.bossHpText.textContent = bText;

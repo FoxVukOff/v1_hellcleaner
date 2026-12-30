@@ -979,16 +979,16 @@ h1 {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 20px 64px;
+    padding: 20px 48px;
     z-index: 70;
     pointer-events: auto;
 }
 
 .docs-container {
     position: relative;
-    width: min(1120px, calc(100vw - 128px));
+    width: min(1180px, calc(100vw - 200px));
     max-height: 80vh;
-    padding: 0 clamp(32px, 8.6vh, 84px);
+    padding: 0 calc(7.1vh + 22px);
     display: flex;
     flex-direction: column;
     overflow: visible;
@@ -1940,23 +1940,103 @@ h1 {
     }
 
     #docs-screen {
-        padding: 16px 22px;
+        padding: 14px 12px;
     }
 
     .docs-container {
         width: calc(100vw - 44px);
-        max-height: 86vh;
-        padding: 0 clamp(20px, 3.6vh, 32px);
+        max-height: 82vh;
+        padding: 0 calc(2.15vh + 6px);
     }
 
     .docs-container::before {
-        transform: skewX(-4deg);
+        transform: skewX(-3deg);
     }
 
     .docs-header,
     .docs-scroll,
     .docs-footer {
-        padding-left: 6px;
-        padding-right: 6px;
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+
+    .docs-header {
+        padding-top: 16px;
+        padding-bottom: 12px;
+    }
+
+    .docs-kicker {
+        font-size: 7px;
+        letter-spacing: 1px;
+    }
+
+    .docs-title {
+        font-size: 18px;
+    }
+
+    .docs-subtitle {
+        font-size: 7.5px;
+        letter-spacing: 0.8px;
+    }
+
+    .tabs {
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .tab-btn {
+        font-size: 7.5px;
+        padding: 10px 4px;
+        transform: skewX(-3deg);
+    }
+
+    .tab-btn:hover {
+        transform: skewX(-3deg) scale(1.03);
+    }
+
+    .docs-scroll {
+        padding-top: 16px;
+        padding-bottom: 16px;
+    }
+
+    .docs-scroll::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .doc-heading {
+        font-size: 12px;
+        margin-bottom: 12px;
+    }
+
+    .doc-desc {
+        font-size: 8.5px;
+        line-height: 1.75;
+    }
+
+    .formula-box {
+        font-size: 8.5px;
+        padding: 10px 10px;
+        line-height: 1.7;
+    }
+
+    .docs-footer {
+        padding-top: 10px;
+        padding-bottom: 14px;
+        gap: 10px;
+    }
+
+    .docs-footer-hint {
+        font-size: 7.5px;
+        line-height: 1.5;
+    }
+
+    .docs-footer button {
+        font-size: 10px;
+        padding: 10px 20px;
+        transform: skewX(-3deg);
+    }
+
+    .docs-footer button:hover {
+        transform: skewX(-3deg) scale(1.04);
     }
 }

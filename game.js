@@ -71,10 +71,10 @@
     const PUNCH_DURATION = 160;
     const PUNCH_RADIUS = 135;
 
-    // BETA-ФЛАГ: выключен в живой игре!
+    // TEST-ФЛАГ: выключен в живой игре!
     // Пока false, на 10-й волне по-прежнему спавнится временный ENRAGED Malicious Face.
-    const ENABLE_CERBERUS_BETA = false;
-    const CERBERUS_BETA_CONFIG = {
+    const ENABLE_CERBERUS_TEST = false;
+    const CERBERUS_TEST_CONFIG = {
         baseHp: 1550,
         hpPerTier: 650,
         radius: 46,
@@ -862,24 +862,24 @@
         });
     }
 
-    function spawnCerberusBeta(now) {
-        // BETA: прототип каменного стража Cerberus (выключен через ENABLE_CERBERUS_BETA = false)
+    function spawnCerberusTest(now) {
+        // TEST: прототип каменного стража Cerberus (выключен через ENABLE_CERBERUS_TEST = false)
         const bossTier = Math.max(1, Math.floor(wave / 5));
-        const maxHp = CERBERUS_BETA_CONFIG.baseHp + (bossTier - 1) * CERBERUS_BETA_CONFIG.hpPerTier;
+        const maxHp = CERBERUS_TEST_CONFIG.baseHp + (bossTier - 1) * CERBERUS_TEST_CONFIG.hpPerTier;
         const bx = WIDTH / 2;
         const by = Math.max(170, HEIGHT * 0.26);
         const boss = {
             x: bx,
             y: by,
-            radius: CERBERUS_BETA_CONFIG.radius,
-            speed: CERBERUS_BETA_CONFIG.baseSpeed + bossTier * CERBERUS_BETA_CONFIG.speedPerTier,
+            radius: CERBERUS_TEST_CONFIG.radius,
+            speed: CERBERUS_TEST_CONFIG.baseSpeed + bossTier * CERBERUS_TEST_CONFIG.speedPerTier,
             health: maxHp,
             maxHealth: maxHp,
             damage: 24 + bossTier * 4,
             angle: Math.atan2(player.y - by, player.x - bx),
             type: 'boss',
             bossKind: 'cerberus',
-            beta: true,
+            test: true,
             bossTier,
             buffed: false,
             state: 'stalk', // 'stalk' | 'dash_windup' | 'dash' | 'throw_windup' | 'stomp_windup' | 'recover'
@@ -897,12 +897,12 @@
         createParticles(bx, by, 58, '#ff9944', 5, 16, 3, 12, 16, 40);
         screenShake = 20;
         sfx.bossRoar();
-        spawnFloatingText(bx, by - boss.radius - 18, 'CERBERUS [BETA]', '#ffdd88', 18, 72);
+        spawnFloatingText(bx, by - boss.radius - 18, 'CERBERUS [TEST]', '#ffdd88', 18, 72);
         return boss;
     }
 
-    function stepCerberusBetaAI(e, dist, edx, edy, dt, now) {
-        const cfg = CERBERUS_BETA_CONFIG;
+    function stepCerberusTestAI(e, dist, edx, edy, dt, now) {
+        const cfg = CERBERUS_TEST_CONFIG;
         // Переход во 2-ю фазу ENRAGED при <= 50% HP
         if (!e.buffed && e.health > 0 && e.health <= e.maxHealth * cfg.enrageHpRatio) {
             e.buffed = true;
@@ -2075,7 +2075,7 @@
                 e.angle = Math.atan2(edy, edx);
 
                 if (e.type === 'boss' && e.bossKind === 'cerberus') {
-                    stepCerberusBetaAI(e, dist, edx, edy, dt, now);
+                    stepCerberusTestAI(e, dist, edx, edy, dt, now);
                 } else if (e.type === 'boss') {
                     // Движение каменного босса по дуге на средней дистанции
                     const idealMin = 240;
@@ -2388,9 +2388,9 @@
                     for (let i = 0; i < 4; i++) addSpawnIndicator();
                 } else if (isBossWave(wave)) {
                     spawnIndicators = [];
-                    // BETA: Cerberus подключится на 10-й волне только при ENABLE_CERBERUS_BETA = true
-                    if (wave === 10 && ENABLE_CERBERUS_BETA) {
-                        spawnCerberusBeta(now);
+                    // TEST: Cerberus подключится на 10-й волне только при ENABLE_CERBERUS_TEST = true
+                    if (wave === 10 && ENABLE_CERBERUS_TEST) {
+                        spawnCerberusTest(now);
                         spawnFloatingText(player.x, player.y - player.radius - 26, `ВОЛНА ${String(wave).padStart(2, '0')} • CERBERUS`, '#ffdd88', 20, 72);
                     } else {
                         // ВРЕМЕННЫЙ ПЛЕЙСХОЛДЕР: на 10-й волне спавнится ENRAGED Malicious Face, пока не включим Cerberus
@@ -2888,7 +2888,7 @@
                     shadowColor = e.beamChargeEnd > 0 ? '#ffcc33' : (e.buffed ? '#ff1100' : '#ff4400');
                 }
 
-                // Телеграф атак BETA Cerberus (выключен в игре, пока ENABLE_CERBERUS_BETA === false)
+                // Телеграф атак TEST Cerberus (выключен в игре, пока ENABLE_CERBERUS_TEST === false)
                 if (e.type === 'boss' && e.bossKind === 'cerberus') {
                     if (e.state === 'dash_windup') {
                         const tx = e.x + Math.cos(e.dashAngle) * 260;
@@ -2908,7 +2908,7 @@
                         ctx.lineWidth = 4;
                         ctx.setLineDash([10, 8]);
                         ctx.beginPath();
-                        ctx.arc(e.x, e.y, CERBERUS_BETA_CONFIG.stompRadius, 0, Math.PI * 2);
+                        ctx.arc(e.x, e.y, CERBERUS_TEST_CONFIG.stompRadius, 0, Math.PI * 2);
                         ctx.stroke();
                         ctx.restore();
                     }
@@ -2940,7 +2940,7 @@
 
                 if (e.type === 'boss' && e.bossKind === 'cerberus') {
                     const r = e.radius;
-                    // Каменный страж Cerberus (BETA)
+                    // Каменный страж Cerberus (TEST)
                     ctx.fillStyle = '#2d2825';
                     ctx.fillRect(-r * 0.86, -r * 0.96, r * 1.65, r * 1.92);
                     ctx.fillStyle = e.buffed ? '#6e342d' : '#58524c';

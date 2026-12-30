@@ -205,60 +205,78 @@
         <div id="docs-screen" class="hidden" role="dialog" aria-modal="true" aria-label="Архив очистителя">
             <div class="docs-container">
                 <div class="docs-header">
+                    <div class="docs-kicker">TERMINAL // DB-V1 • ДАННЫЕ АКТУАЛЬНЫ</div>
                     <h1 class="sys-text-main docs-title">АРХИВ ОЧИСТИТЕЛЯ</h1>
-                    <div class="sys-text-sub docs-subtitle">V1 • БЕСТИАРИЙ И АРСЕНАЛ</div>
+                    <div class="sys-text-sub docs-subtitle">АРСЕНАЛ • БЕСТИАРИЙ • ГЛАВЫ • СТИЛЬ</div>
 
-                    <div class="tabs">
-                        <button type="button" class="tab-btn active" id="tab-btn-0" data-tab="0">ОРУЖИЯ</button>
-                        <button type="button" class="tab-btn" id="tab-btn-1" data-tab="1">ВРАГИ + ЯРОСТЬ</button>
+                    <div class="tabs" role="tablist" aria-label="Разделы архива">
+                        <button type="button" class="tab-btn active" id="tab-btn-0" data-tab="0" role="tab" aria-selected="true">АРСЕНАЛ</button>
+                        <button type="button" class="tab-btn" id="tab-btn-1" data-tab="1" role="tab" aria-selected="false">БЕСТИАРИЙ</button>
+                        <button type="button" class="tab-btn" id="tab-btn-2" data-tab="2" role="tab" aria-selected="false">ВОЛНЫ</button>
+                        <button type="button" class="tab-btn" id="tab-btn-3" data-tab="3" role="tab" aria-selected="false">СТИЛЬ И ГАЙД</button>
                     </div>
                 </div>
 
                 <div class="docs-scroll" id="docs-scroll">
-                    <!-- TAB ОРУЖИЯ -->
-                    <div id="tab-content-0" class="tab-content active">
+                    <!-- ==================== TAB 0: АРСЕНАЛ ==================== -->
+                    <div id="tab-content-0" class="tab-content active" role="tabpanel">
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading green">МЕХАНИЧЕСКАЯ РУКА: ХЛЫСТ И БЛИЖНИЙ БОЙ</h2>
+                            <h2 class="sys-text-main doc-heading green">РУКИ V1: FEEDBACKER И WHIPLASH</h2>
                             <div class="doc-grid">
                                 <div class="doc-col">
-                                    <div class="stat stat-green">
-                                        <span class="stat-label">ХЛЫСТ [E]:</span>
-                                        <span class="stat-value green-text">ПРИТЯГИВАНИЕ</span>
+                                    <div class="stat stat-cyan">
+                                        <span class="stat-label">FEEDBACKER [F]:</span>
+                                        <span class="stat-value cyan-text">65 УРОНА</span>
                                     </div>
                                     <div class="stat stat-cyan">
-                                        <span class="stat-label">УДАР [F]:</span>
-                                        <span class="stat-value cyan-text">КУЛАК FEEDBACKER</span>
+                                        <span class="stat-label">КУЛДАУН / РАДИУС:</span>
+                                        <span class="stat-value">320 МС / 135 PX</span>
                                     </div>
                                     <div class="stat stat-yellow">
-                                        <span class="stat-label">ПАРИРОВАНИЕ:</span>
-                                        <span class="stat-value yellow-text">F В ПУЛЮ / МОНЕТУ</span>
+                                        <span class="stat-label">ПАРИРОВАНИЕ [F]:</span>
+                                        <span class="stat-value yellow-text">160 УР • +100 HP</span>
+                                    </div>
+                                    <div class="stat stat-green">
+                                        <span class="stat-label">WHIPLASH [E]:</span>
+                                        <span class="stat-value green-text">500 МС • СТАН 1С</span>
                                     </div>
                                 </div>
                                 <div class="doc-callout callout-green">
-                                    <div class="sys-text-main callout-title green">ОТРАЖЕНИЕ</div>
+                                    <div class="sys-text-main callout-title green">КОНТРОЛЬ И ОТРАЖЕНИЕ</div>
                                     <p class="doc-desc green-soft">
-                                        Нажмите [F], чтобы совершить удар кулаком. Удар наносит урон врагам. Если ударить по летящей вражеской пуле или монетке, они спарируются, станут разрушительными снарядами, полетят в направлении прицела, восполнят 100 HP и добавят +500 Стиля!
+                                        Удар <span class="cyan-text">[F]</span> отбрасывает обычных врагов на 38 px (босса — на 8 px) и запускает камикадзе-дрона как бомбу без урона по тебе (<span class="teal-text">DRONE BOMBER</span>).
+                                    </p>
+                                    <p class="doc-desc green-soft">
+                                        Попадание кулаком по вражеской сфере отражает её со скоростью 34 (пробитие, 160 урона, <span class="yellow-text">+100 HP</span>, <span class="yellow-text">+500 стиля</span>). Удар по монете — <span class="yellow-text">220 урона</span> с автонаведением!
+                                    </p>
+                                    <p class="doc-desc green-soft">
+                                        Крюк <span class="green-text">[E]</span> притягивает и оглушает рядовых врагов (босса не тянет, но даёт +40 стиля).
                                     </p>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading yellow">1. РЕВОЛЬВЕР</h2>
+                            <h2 class="sys-text-main doc-heading yellow">1. РЕВОЛЬВЕР • КЛАВИША [1]</h2>
                             <div class="doc-stack">
                                 <div class="doc-grid">
                                     <div class="doc-col">
                                         <div class="stat">
-                                            <span class="stat-label">ВАРИАНТ:</span>
+                                            <span class="stat-label">ПРОТОКОЛ:</span>
                                             <span class="stat-value">БАЗОВЫЙ</span>
                                         </div>
                                         <div class="stat">
-                                            <span class="stat-label">УРОН:</span>
-                                            <span class="stat-value">48</span>
+                                            <span class="stat-label">УРОН / ИНТЕРВАЛ:</span>
+                                            <span class="stat-value">48 / 195 МС</span>
+                                        </div>
+                                        <div class="stat">
+                                            <span class="stat-label">DPS / РАЗБРОС:</span>
+                                            <span class="stat-value">≈ 246 / 0.05 РАД</span>
                                         </div>
                                     </div>
                                     <div class="doc-callout">
-                                        <p class="doc-desc">Стандартный протокол. Высокая точность.</p>
+                                        <div class="sys-text-main callout-title yellow">ТОЧНЫЙ ОГОНЬ</div>
+                                        <p class="doc-desc">Максимально кучный ствол. Отлично снимает <span class="purple-text">Stray</span>, <span class="teal-text">Drone</span> и добивает врагов на дистанции. Повторное нажатие <span class="yellow-text">[1]</span> переключает вариант.</p>
                                     </div>
                                 </div>
 
@@ -267,194 +285,455 @@
                                 <div class="doc-grid">
                                     <div class="doc-col">
                                         <div class="stat stat-yellow">
-                                            <span class="stat-label">ВАРИАНТ:</span>
+                                            <span class="stat-label">ПРОТОКОЛ:</span>
                                             <span class="stat-value yellow-text">МАРКСМАН</span>
                                         </div>
-                                        <div class="stat">
-                                            <span class="stat-label">УРОН:</span>
-                                            <span class="stat-value">32</span>
+                                        <div class="stat stat-yellow">
+                                            <span class="stat-label">УРОН / ИНТЕРВАЛ:</span>
+                                            <span class="stat-value">32 / 195 МС</span>
                                         </div>
-                                        <div class="stat">
-                                            <span class="stat-label">ПКМ:</span>
-                                            <span class="stat-value yellow-text">МОНЕТА</span>
+                                        <div class="stat stat-yellow">
+                                            <span class="stat-label">МОНЕТА [ПКМ]:</span>
+                                            <span class="stat-value yellow-text">КД 800 МС • ×2</span>
                                         </div>
                                     </div>
                                     <div class="doc-callout callout-yellow">
-                                        <p class="doc-desc">Бросает монету. Попадание в монету рикошетит во врага с x2 уроном и автонаведением. Можно также ударить монету кулаком! Переключение варианта: повторное нажатие [1].</p>
+                                        <div class="sys-text-main callout-title yellow">РИКОШЕТ И FISTFUL</div>
+                                        <p class="doc-desc">Бросок монеты вперёд на 50 кадров. Выстрел в монету удваивает урон пули, ускоряет её в 1.5× и автоматически наводит на ближайшего врага (до 900 px). Удар кулаком <span class="yellow-text">[F]</span> даёт пробивной <span class="yellow-text">220</span> урона и +350 стиля.</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading">2. ДРОБОВИК</h2>
+                            <h2 class="sys-text-main doc-heading">2. ДРОБОВИК • КЛАВИША [2]</h2>
                             <div class="doc-grid">
                                 <div class="doc-col">
                                     <div class="stat">
                                         <span class="stat-label">УРОН (ПЕЛЛЕТ):</span>
-                                        <span class="stat-value">26×8</span>
+                                        <span class="stat-value">26 × 8 = 208</span>
                                     </div>
                                     <div class="stat">
-                                        <span class="stat-label">СКОРОСТЬ:</span>
-                                        <span class="stat-value">480 МС</span>
+                                        <span class="stat-label">ИНТЕРВАЛ / СКОРОСТЬ:</span>
+                                        <span class="stat-value">480 МС / 17</span>
                                     </div>
                                     <div class="stat">
-                                        <span class="stat-label">РАЗБРОС:</span>
-                                        <span class="stat-value">ВЫСОКИЙ</span>
+                                        <span class="stat-label">РАЗБРОС / DPS:</span>
+                                        <span class="stat-value">0.15 / ≈ 433</span>
                                     </div>
                                 </div>
                                 <div class="doc-callout">
-                                    <div class="sys-text-main callout-title">DPS ≈ 433</div>
-                                    <p class="doc-desc">Идеально в упор против толпы демонов.</p>
+                                    <div class="sys-text-main callout-title">БЛИЖНИЙ ШКВАЛ</div>
+                                    <p class="doc-desc">Самый высокий чистый DPS. Сносит <span class="red-text">Filth</span> и <span class="magenta-text">Schism</span> в упор, заливая арену кровью для лечения. Убийство ближе 75 px даёт бонус <span class="yellow-text">PROJECTILE BOOST</span> (+180 стиля).</p>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading cyan">3. ГВОЗДЕМЁТ</h2>
+                            <h2 class="sys-text-main doc-heading cyan">3. ГВОЗДЕМЁТ • КЛАВИША [3]</h2>
                             <div class="doc-grid">
                                 <div class="doc-col">
                                     <div class="stat stat-cyan">
-                                        <span class="stat-label">УРОН:</span>
-                                        <span class="stat-value">14</span>
+                                        <span class="stat-label">УРОН / ИНТЕРВАЛ:</span>
+                                        <span class="stat-value">14 / 38 МС</span>
                                     </div>
                                     <div class="stat stat-cyan">
-                                        <span class="stat-label">СКОРОСТЬ:</span>
-                                        <span class="stat-value">38 МС</span>
+                                        <span class="stat-label">СКОРОСТЬ СНАРЯДА:</span>
+                                        <span class="stat-value">26</span>
                                     </div>
                                     <div class="stat stat-cyan">
-                                        <span class="stat-label">РАЗБРОС:</span>
-                                        <span class="stat-value">ВЫСОКИЙ</span>
+                                        <span class="stat-label">РАЗБРОС / DPS:</span>
+                                        <span class="stat-value">0.22 / ≈ 368</span>
                                     </div>
                                 </div>
                                 <div class="doc-callout callout-cyan">
-                                    <div class="sys-text-main callout-title cyan">DPS ≈ 368</div>
-                                    <p class="doc-desc">Контроль толпы шквальным огнём металлических гвоздей.</p>
+                                    <div class="sys-text-main callout-title cyan">ПОДАВЛЕНИЕ ТОЛПЫ</div>
+                                    <p class="doc-desc">Шквальный поток металлических гвоздей (~26 выстр/сек). Отлично контролирует толпы <span class="red-text">Filth</span> и быстро переводит <span class="teal-text">Drone</span> в режим камикадзе, а также стабильно пилит HP босса.</p>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading blue">4. РЕЙЛГАН</h2>
+                            <h2 class="sys-text-main doc-heading blue">4. РЕЙЛГАН • КЛАВИША [4]</h2>
                             <div class="doc-grid">
                                 <div class="doc-col">
                                     <div class="stat stat-blue">
-                                        <span class="stat-label">УРОН:</span>
-                                        <span class="stat-value blue-text">200</span>
+                                        <span class="stat-label">УРОН / СКОРОСТЬ:</span>
+                                        <span class="stat-value blue-text">200 / 75</span>
                                     </div>
                                     <div class="stat stat-blue">
-                                        <span class="stat-label">ЗАРЯДКА:</span>
+                                        <span class="stat-label">ЗАРЯДКА (ФОНОВАЯ):</span>
                                         <span class="stat-value">12 СЕК</span>
                                     </div>
                                     <div class="stat stat-blue">
                                         <span class="stat-label">ОСОБЕННОСТЬ:</span>
-                                        <span class="stat-value">ПРОБИТИЕ</span>
+                                        <span class="stat-value">ПРОБИТИЕ НАСКВОЗЬ</span>
                                     </div>
                                 </div>
                                 <div class="doc-callout callout-blue">
                                     <div class="sys-text-main callout-title blue">МАКРО-УРОН</div>
-                                    <p class="doc-desc blue-soft">Разрушительный луч, пронзающий демонов. Заряжается в фоновом режиме.</p>
+                                    <p class="doc-desc blue-soft">Мгновенный пробивающий луч, проходящий через всех врагов на линии. Заряжается в фоновом режиме даже когда выбрано другое оружие. Убийство даёт <span class="blue-text">CONDUCTOR</span> (+150 стиля).</p>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- TAB ВРАГИ + ЯРОСТЬ -->
-                    <div id="tab-content-1" class="tab-content">
-                        <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading yellow">ПРОГРЕССИЯ ГЛАВ И ВОЛН</h2>
-                            <div class="doc-grid">
-                                <div class="doc-callout">
-                                    <div class="sys-text-main callout-title yellow">PRELUDE (1–10)</div>
-                                    <p class="doc-desc">Волна 1: Filth. Волна 2: +Stray. Волны 3–4, 6–9: +Schism. Волна 5: босс <span class="yellow-text">MALICIOUS FACE</span>. Волна 10: <span class="yellow-text">ENRAGED MALICIOUS FACE</span> (временно до Cerberus).</p>
-                                </div>
-                                <div class="doc-callout callout-teal">
-                                    <div class="sys-text-main callout-title teal">LIMBO (11+)</div>
-                                    <p class="doc-desc">После победы на 10-й волне тема плавно меняется и появляются <span class="teal-text">DRONE</span>. На волне 11 нет Schism, с 12-й — все враги, каждые 5 волн снова босс.</p>
-                                </div>
-                            </div>
-                        </div>
-
+                    <!-- ==================== TAB 1: БЕСТИАРИЙ ==================== -->
+                    <div id="tab-content-1" class="tab-content" role="tabpanel">
                         <div class="doc-section">
                             <h2 class="sys-text-main doc-heading">МЕХАНИКА ЯРОСТИ (ENRAGE)</h2>
                             <p class="doc-desc">
-                                Обычные враги имеют шанс на <span class="yellow-text">ЯРОСТЬ</span>. Босс волны 10 всегда в <span class="yellow-text">ENRAGED</span> (временно до добавления Cerberus).
+                                Обычные враги могут появиться в состоянии <span class="yellow-text">ЯРОСТИ</span> (светятся ярче и помечены жёлтой полосой над головой). Убийство усиленного врага приносит <span class="yellow-text">+200 стиля</span> (и выше при комбо). Босс волны 10 появляется в постоянном <span class="red-text">ENRAGED</span>.
                             </p>
                             <div class="formula-box">
-                                PRELUDE (1–9): min(45%, 4% + (волна − 1) × 4%) • LIMBO (11+): min(70%, 14% + (волна − 10) × 3.5%)
+                                PRELUDE (1–9): min(45%, 4% + (волна − 1) × 4%)<br>
+                                LIMBO (11+): min(70%, 14% + (волна − 10) × 3.5%)<br>
+                                БОСС-ВОЛНЫ (МИНЬОНЫ): W5 = 0% • W10 = 10% • W15+ = 15%
                             </div>
-
                             <div class="enrage-grid">
-                                <div class="stat">
-                                    <span class="stat-label">ЗДОРОВЬЕ:</span>
-                                    <span class="stat-value">× 2.3</span>
-                                </div>
-                                <div class="stat">
-                                    <span class="stat-label">СКОРОСТЬ:</span>
-                                    <span class="stat-value">× 1.16</span>
-                                </div>
-                                <div class="stat">
-                                    <span class="stat-label">УРОН:</span>
-                                    <span class="stat-value">× 1.42</span>
-                                </div>
-                                <div class="stat">
-                                    <span class="stat-label">РАЗМЕР:</span>
-                                    <span class="stat-value">× 1.09</span>
-                                </div>
+                                <div class="stat"><span class="stat-label">ЗДОРОВЬЕ:</span><span class="stat-value yellow-text">× 2.3</span></div>
+                                <div class="stat"><span class="stat-label">СКОРОСТЬ:</span><span class="stat-value yellow-text">× 1.16</span></div>
+                                <div class="stat"><span class="stat-label">УРОН:</span><span class="stat-value yellow-text">× 1.42</span></div>
+                                <div class="stat"><span class="stat-label">РАЗМЕР:</span><span class="stat-value yellow-text">× 1.09</span></div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading">FILTH (PRELUDE / LIMBO)</h2>
                             <div class="enemy-type">
-                                <p class="doc-desc">Быстрые рукопашные демоны. Бегут прямо на V1 и бьют при контакте. В Limbo остаются как источник крови и массовка.</p>
+                                <div class="enemy-card-head">
+                                    <div class="enemy-sprite sprite-filth" aria-hidden="true"></div>
+                                    <div class="enemy-head-meta">
+                                        <h2 class="sys-text-main doc-heading">FILTH</h2>
+                                        <div class="enemy-tag-row">
+                                            <span class="doc-tag tag-red">С ВОЛНЫ 1</span>
+                                            <span class="doc-tag">ПРЕЛЮДИЯ / ЛИМБО</span>
+                                            <span class="doc-tag">РУКОПАШНЫЙ</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="doc-desc">Быстрые безрукие демоны. Бегут напрямую к V1 и атакуют при контакте. Не несут угрозы поодиночке, но опасны в толпе. В Limbo и на босс-волнах служат главным источником крови для лечения.</p>
                                 <div class="enemy-stats">
                                     <div class="stat"><span class="stat-label">Базовое HP:</span> <span class="stat-value">18 + ⌊волна × 3.5⌋</span></div>
-                                    <div class="stat"><span class="stat-label">Базовый урон:</span> <span class="stat-value">8 + ⌊волна × 0.65⌋</span></div>
+                                    <div class="stat"><span class="stat-label">Контактный урон:</span> <span class="stat-value">8 + ⌊волна × 0.65⌋</span></div>
+                                    <div class="stat"><span class="stat-label">Скорость:</span> <span class="stat-value">2.35 + волна × 0.16</span></div>
+                                    <div class="stat"><span class="stat-label">Слабость:</span> <span class="stat-value cyan-text">ДРОБОВИК / КУЛАК</span></div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading purple">STRAY (С 2-Й ВОЛНЫ)</h2>
                             <div class="enemy-type enemy-purple">
-                                <p class="doc-desc">Держат дистанцию 265–460 px, стреляют одиночными голубыми снарядами. Удобны для парирования [F].</p>
+                                <div class="enemy-card-head">
+                                    <div class="enemy-sprite sprite-stray" aria-hidden="true"></div>
+                                    <div class="enemy-head-meta">
+                                        <h2 class="sys-text-main doc-heading purple">STRAY</h2>
+                                        <div class="enemy-tag-row">
+                                            <span class="doc-tag tag-purple">С ВОЛНЫ 2</span>
+                                            <span class="doc-tag">ДИСТАНЦИЯ 265–460 PX</span>
+                                            <span class="doc-tag">ПАРИРУЕМЫЙ</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="doc-desc">Демоны-стрелки. Стараются держать среднюю дистанцию и каждые 1.3 сек выпускают одиночный голубой снаряд (скорость 9.0). Идеальная цель для парирования <span class="cyan-text">[F]</span> ради мгновенного лечения на +100 HP.</p>
                                 <div class="enemy-stats">
                                     <div class="stat stat-purple"><span class="stat-label">Базовое HP:</span> <span class="stat-value">32 + ⌊волна × 4.8⌋</span></div>
                                     <div class="stat stat-purple"><span class="stat-label">Урон пули:</span> <span class="stat-value">⌊15 + волна × 1.4⌋</span></div>
+                                    <div class="stat stat-purple"><span class="stat-label">Урон вблизи:</span> <span class="stat-value">10 + ⌊волна × 0.75⌋</span></div>
+                                    <div class="stat stat-purple"><span class="stat-label">Скорость:</span> <span class="stat-value">1.75 + волна × 0.13</span></div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading magenta">SCHISM (3–4, 6–9 И 12+)</h2>
                             <div class="enemy-type enemy-magenta">
-                                <p class="doc-desc">Двуглавые демоны, стреляющие веером из 3 сфер. Временно отдыхают на 11-й волне и возвращаются с 12-й.</p>
+                                <div class="enemy-card-head">
+                                    <div class="enemy-sprite sprite-schism" aria-hidden="true"></div>
+                                    <div class="enemy-head-meta">
+                                        <h2 class="sys-text-main doc-heading magenta">SCHISM</h2>
+                                        <div class="enemy-tag-row">
+                                            <span class="doc-tag tag-magenta">ВОЛНЫ 3–4, 6–9, 12+</span>
+                                            <span class="doc-tag">ЗАЛП × 3 СФЕРЫ</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="doc-desc">Тяжёлые двуглавые демоны. Стреляют веером из 3 пурпурных сфер (разброс ±0.28 рад) каждые 1.45 сек, перекрывая пути отступления. На 11-й волне временно уступают место дронам и возвращаются с 12-й.</p>
                                 <div class="enemy-stats">
                                     <div class="stat stat-magenta"><span class="stat-label">Базовое HP:</span> <span class="stat-value">46 + ⌊волна × 5.2⌋</span></div>
-                                    <div class="stat stat-magenta"><span class="stat-label">Урон сфер:</span> <span class="stat-value">⌊12 + волна × 1.2⌋</span></div>
+                                    <div class="stat stat-magenta"><span class="stat-label">Урон сфер (×3):</span> <span class="stat-value">⌊12 + волна × 1.2⌋</span></div>
+                                    <div class="stat stat-magenta"><span class="stat-label">Дистанция:</span> <span class="stat-value">220–420 PX</span></div>
+                                    <div class="stat stat-magenta"><span class="stat-label">Скорость:</span> <span class="stat-value">1.85 + волна × 0.12</span></div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading teal">DRONE (LIMBO • С 11-Й ВОЛНЫ)</h2>
                             <div class="enemy-type enemy-teal">
-                                <p class="doc-desc">Летает по кругу вокруг V1 на дистанции 185–290 px и стреляет плазмо-шарами. На малом HP (&le; 42%) переходит в режим камикадзе, наводится и взрывается при сближении (радиус 120 px, бьёт и врагов рядом!). Отбросьте кулаком [F] ради <span class="teal-text">DRONE BOMBER</span>.</p>
+                                <div class="enemy-card-head">
+                                    <div class="enemy-sprite sprite-drone" aria-hidden="true"></div>
+                                    <div class="enemy-head-meta">
+                                        <h2 class="sys-text-main doc-heading teal">DRONE</h2>
+                                        <div class="enemy-tag-row">
+                                            <span class="doc-tag tag-teal">LIMBO • С ВОЛНЫ 11</span>
+                                            <span class="doc-tag">ОРБИТА 185–290 PX</span>
+                                            <span class="doc-tag tag-red">КАМИКАДЗЕ ≤42% HP</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="doc-desc">Парящая машина, кружащая вокруг V1 и ведущая огонь розовой плазмой (каждые 1.55 сек, скорость 10.2). При падении HP до ≤ 42% предупреждает сигналом и через 0.24 сек летит на таран со взрывом радиусом 120 px (85 урона врагам, цепная реакция!). Добивание кулаком <span class="cyan-text">[F]</span> даёт <span class="teal-text">DRONE BOMBER</span> без урона по тебе.</p>
                                 <div class="enemy-stats">
-                                    <div class="stat stat-teal"><span class="stat-label">Базовое HP:</span> <span class="stat-value">42 + ⌊(волна−10) × 4.5⌋</span></div>
-                                    <div class="stat stat-teal"><span class="stat-label">Взрыв / пуля:</span> <span class="stat-value">24+ / ⌊11 + волна×1.1⌋</span></div>
+                                    <div class="stat stat-teal"><span class="stat-label">Базовое HP:</span> <span class="stat-value">42 + ⌊(W−10) × 4.5⌋</span></div>
+                                    <div class="stat stat-teal"><span class="stat-label">Плазма:</span> <span class="stat-value">⌊11 + волна × 1.1⌋</span></div>
+                                    <div class="stat stat-teal"><span class="stat-label">Взрыв по V1:</span> <span class="stat-value">24 + ⌊(W−10)×1.2⌋ (+8)</span></div>
+                                    <div class="stat stat-teal"><span class="stat-label">Взрыв по врагам:</span> <span class="stat-value teal-text">85 • R 120 PX</span></div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main doc-heading boss">MALICIOUS FACE (БОСС • КАЖДЫЕ 5 ВОЛН)</h2>
                             <div class="enemy-type enemy-boss">
-                                <p class="doc-desc">Каменный демон-босс на 5-й волне Prelude и далее каждые 5 волн. На 10-й волне выходит в постоянном <span class="yellow-text">ENRAGED</span> (временный плейсхолдер до Cerberus): быстрее стреляет веером из 5 сфер и чаще заряжает луч <span class="yellow-text">MALICIOUS BEAM</span>. Победа на 10-й волне открывает <span class="teal-text">LIMBO</span>.</p>
+                                <div class="enemy-card-head">
+                                    <div class="enemy-sprite sprite-boss" aria-hidden="true"></div>
+                                    <div class="enemy-head-meta">
+                                        <h2 class="sys-text-main doc-heading boss">MALICIOUS FACE</h2>
+                                        <div class="enemy-tag-row">
+                                            <span class="doc-tag tag-boss">БОСС • КАЖДЫЕ 5 ВОЛН</span>
+                                            <span class="doc-tag">ИММУНЕН К ХЛЫСТУ</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="doc-desc">Каменный демон-босс, открывающий финал первой половины Prelude (волна 5) и возвращающийся каждые 5 волн. Держит дугу 240–380 px, бьёт веером из 4 парируемых сфер (1.85 сек) и заряжает луч <span class="yellow-text">MALICIOUS BEAM</span> (0.95 сек телеграфа, раз в 5.6 сек). Не притягивается крюком <span class="green-text">[E]</span>.</p>
                                 <div class="enemy-stats">
                                     <div class="stat stat-boss"><span class="stat-label">Базовое HP:</span> <span class="stat-value">1100 + (тир−1) × 550</span></div>
-                                    <div class="stat stat-boss"><span class="stat-label">Луч / сферы:</span> <span class="stat-value">34+ / ⌊16 + тир×3⌋</span></div>
+                                    <div class="stat stat-boss"><span class="stat-label">Луч BEAM:</span> <span class="stat-value">34 + тир × 5</span></div>
+                                    <div class="stat stat-boss"><span class="stat-label">Сферы (×4):</span> <span class="stat-value">⌊16 + тир × 3⌋</span></div>
+                                    <div class="stat stat-boss"><span class="stat-label">Награда:</span> <span class="stat-value yellow-text">+1200 СТИЛЯ</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <div class="enemy-type enemy-boss-enraged">
+                                <div class="enemy-card-head">
+                                    <div class="enemy-sprite sprite-boss-enraged" aria-hidden="true"></div>
+                                    <div class="enemy-head-meta">
+                                        <h2 class="sys-text-main doc-heading enraged">MALICIOUS FACE [ENRAGED]</h2>
+                                        <div class="enemy-tag-row">
+                                            <span class="doc-tag tag-red">ВОЛНА 10 • ВСЯ БИТВА</span>
+                                            <span class="doc-tag tag-yellow">ПЛЕЙСХОЛДЕР CERBERUS</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="doc-desc">Временный финальный босс 10-й волны Prelude до добавления отдельного босса <span class="yellow-text">CERBERUS</span>. Всю битву находится в ярости: усиленная броня и скорость, веер из 5 более быстрых сфер (каждые 1.32 сек) и ускоренный <span class="yellow-text">MALICIOUS BEAM</span> (зарядка 0.74 сек, КД 4.1 сек). Победа открывает переход в главу <span class="teal-text">LIMBO</span>.</p>
+                                <div class="enemy-stats">
+                                    <div class="stat stat-enraged"><span class="stat-label">HP / Скорость:</span> <span class="stat-value">×1.25 / ×1.22</span></div>
+                                    <div class="stat stat-enraged"><span class="stat-label">Урон сфер/луча:</span> <span class="stat-value">×1.15</span></div>
+                                    <div class="stat stat-enraged"><span class="stat-label">Залп сфер:</span> <span class="stat-value">×5 • 1.32 СЕК</span></div>
+                                    <div class="stat stat-enraged"><span class="stat-label">Луч BEAM:</span> <span class="stat-value">0.74 С • КД 4.1 С</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <div class="enemy-type enemy-locked">
+                                <div class="enemy-card-head">
+                                    <div class="enemy-sprite sprite-locked" aria-hidden="true">?</div>
+                                    <div class="enemy-head-meta">
+                                        <h2 class="sys-text-main doc-heading muted">CERBERUS // ЗАСЕКРЕЧЕНО</h2>
+                                        <div class="enemy-tag-row">
+                                            <span class="doc-tag">СТАТУС: В РАЗРАБОТКЕ</span>
+                                            <span class="doc-tag">СЛОТ: ВОЛНА 10</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="doc-desc muted-text">Данные отсутствуют. Каменный страж должен занять место финального босса Prelude (волна 10), где временно сражается ENRAGED Malicious Face.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==================== TAB 2: ГЛАВЫ И ВОЛНЫ ==================== -->
+                    <div id="tab-content-2" class="tab-content" role="tabpanel">
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading yellow">СТРУКТУРА КАМПАНИИ</h2>
+                            <div class="doc-grid">
+                                <div class="doc-callout callout-yellow">
+                                    <div class="sys-text-main callout-title yellow">ГЛАВА I • PRELUDE (1–10)</div>
+                                    <p class="doc-desc">Индустриально-алый ад. Знакомство с базовыми демонами (<span class="red-text">Filth</span>, <span class="purple-text">Stray</span>, <span class="magenta-text">Schism</span>). Дроны здесь ещё не встречаются. В середине — обычный <span class="yellow-text">Malicious Face</span> (W5), в финале — временный <span class="red-text">ENRAGED Malicious Face</span> (W10).</p>
+                                </div>
+                                <div class="doc-callout callout-teal">
+                                    <div class="sys-text-main callout-title teal">ГЛАВА II • LIMBO (11+)</div>
+                                    <p class="doc-desc">После победы на 10-й волне тема арены и освещение плавно меняются на бирюзово-изумрудный тон, появляется баннер перехода и выходят летающие <span class="teal-text">DRONE</span>. На волне 11 Schism отдыхает, с 12-й — полный ростер, каждые 5 волн снова босс.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading">ТАБЛИЦА ВОЛН И БАЛАНСА</h2>
+                            <div class="doc-table-wrap">
+                                <table class="doc-table">
+                                    <thead>
+                                        <tr>
+                                            <th>ВОЛНА</th>
+                                            <th>ГЛАВА</th>
+                                            <th>УБИЙСТВ</th>
+                                            <th>СОСТАВ ВРАГОВ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="yellow-text">01</td>
+                                            <td>PRELUDE</td>
+                                            <td>6</td>
+                                            <td>100% Filth</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="yellow-text">02</td>
+                                            <td>PRELUDE</td>
+                                            <td>9</td>
+                                            <td>65% Filth • 35% Stray</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="yellow-text">03</td>
+                                            <td>PRELUDE</td>
+                                            <td>11</td>
+                                            <td>42% Filth • 38% Stray • 20% Schism</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="yellow-text">04</td>
+                                            <td>PRELUDE</td>
+                                            <td>13</td>
+                                            <td>36% Filth • 38% Stray • 26% Schism</td>
+                                        </tr>
+                                        <tr class="row-boss">
+                                            <td>05</td>
+                                            <td>PRELUDE</td>
+                                            <td>1 БОСС</td>
+                                            <td>Malicious Face + до 2 Filth</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="yellow-text">06–09</td>
+                                            <td>PRELUDE</td>
+                                            <td>14 → 20</td>
+                                            <td>Filth (32→22%) • Stray (38→34%) • Schism (30→44%)</td>
+                                        </tr>
+                                        <tr class="row-enraged">
+                                            <td>10</td>
+                                            <td>PRELUDE</td>
+                                            <td>1 БОСС</td>
+                                            <td>ENRAGED Malicious Face (временно) + Filth / 25% Stray</td>
+                                        </tr>
+                                        <tr class="row-limbo">
+                                            <td>11</td>
+                                            <td>LIMBO</td>
+                                            <td>14</td>
+                                            <td>50% Drone • 30% Filth • 20% Stray (без Schism)</td>
+                                        </tr>
+                                        <tr class="row-limbo">
+                                            <td>12+</td>
+                                            <td>LIMBO</td>
+                                            <td>14 + ⌊(W−11)×3.5⌋</td>
+                                            <td>36% Drone • 24% Stray • 24% Schism • 16% Filth</td>
+                                        </tr>
+                                        <tr class="row-boss">
+                                            <td>15, 20…</td>
+                                            <td>LIMBO</td>
+                                            <td>1 БОСС</td>
+                                            <td>Malicious Face + Filth / 40% Drone</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading green">КРОВЬ, ЛЕЧЕНИЕ, ОЧКИ И РЕКОРДЫ</h2>
+                            <div class="doc-grid">
+                                <div class="doc-col">
+                                    <div class="stat stat-green"><span class="stat-label">МАКС. HP V1:</span><span class="stat-value">280</span></div>
+                                    <div class="stat"><span class="stat-label">КАПЛЯ КРОВИ:</span><span class="stat-value green-text">+2.5 HP (R 110 PX)</span></div>
+                                    <div class="stat stat-green"><span class="stat-label">АПТЕЧКА (ОРБ):</span><span class="stat-value green-text">+75 HP</span></div>
+                                    <div class="stat stat-yellow"><span class="stat-label">ПАРИРОВАНИЕ [F]:</span><span class="stat-value yellow-text">+100 HP</span></div>
+                                </div>
+                                <div class="doc-callout callout-green">
+                                    <div class="sys-text-main callout-title green">КРОВЬ — ЭТО ТОПЛИВО</div>
+                                    <p class="doc-desc green-soft">Свежая кровь притягивается к V1 в радиусе 110 px. Обычное убийство даёт <span class="yellow-text">120 + W×45</span> очков, удар кулаком — <span class="yellow-text">150 + W×50</span>, взрыв — <span class="yellow-text">140 + W×45</span>, босс — <span class="yellow-text">1200 + W×120</span>. Рекорд счёта и волны сохраняются автоматически в <span class="cyan-text">localStorage</span>.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==================== TAB 3: СТИЛЬ И ГАЙД ==================== -->
+                    <div id="tab-content-3" class="tab-content" role="tabpanel">
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading yellow">РАНГИ СТИЛЯ (СПАД: −1.15 / КАДР)</h2>
+                            <div class="rank-grid">
+                                <div class="rank-card" style="--rank-color: #888888;"><span class="rank-letter">D</span><span class="rank-meta"><b>DESTRUCTIVE</b>0 – 999</span></div>
+                                <div class="rank-card" style="--rank-color: #00ff00;"><span class="rank-letter">C</span><span class="rank-meta"><b>CHAOTIC</b>1000 – 1999</span></div>
+                                <div class="rank-card" style="--rank-color: #0088ff;"><span class="rank-letter">B</span><span class="rank-meta"><b>BRUTAL</b>2000 – 3499</span></div>
+                                <div class="rank-card" style="--rank-color: #ffff00;"><span class="rank-letter">A</span><span class="rank-meta"><b>ANARCHIC</b>3500 – 4999</span></div>
+                                <div class="rank-card" style="--rank-color: #ff8800;"><span class="rank-letter">S</span><span class="rank-meta"><b>SUPREME</b>5000 – 6999</span></div>
+                                <div class="rank-card" style="--rank-color: #ff2222;"><span class="rank-letter">SS</span><span class="rank-meta"><b>SSADISTIC</b>7000 – 9499</span></div>
+                                <div class="rank-card" style="--rank-color: #ff00ff;"><span class="rank-letter">SSS</span><span class="rank-meta"><b>SSSHIELDBREAKER</b>9500 – 12499</span></div>
+                                <div class="rank-card" style="--rank-color: #ffff00;"><span class="rank-letter">UK</span><span class="rank-meta"><b>ULTRAKILL (MAX)</b>12500+</span></div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading cyan">БОНУСЫ СТИЛЯ</h2>
+                            <div class="doc-table-wrap">
+                                <table class="doc-table">
+                                    <thead>
+                                        <tr>
+                                            <th>СОБЫТИЕ</th>
+                                            <th>УСЛОВИЕ</th>
+                                            <th>СТИЛЬ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr><td class="yellow-text">MALICIOUS DOWN</td><td>Победа над боссом</td><td class="yellow-text">+1200</td></tr>
+                                        <tr><td class="cyan-text">PARRY</td><td>Отразить вражеский снаряд [F]</td><td class="green-text">+500 (+100 HP)</td></tr>
+                                        <tr><td>MULTIKILL</td><td>4+ убийств подряд (окно 0.9 с)</td><td class="yellow-text">+500</td></tr>
+                                        <tr><td class="yellow-text">FISTFUL OF DOLLAR</td><td>Удар по монете кулаком [F]</td><td class="yellow-text">+350</td></tr>
+                                        <tr><td>TRIPLE / DOUBLE KILL</td><td>3 / 2 убийства подряд (0.9 с)</td><td>+350 / +220</td></tr>
+                                        <tr><td class="cyan-text">CHARGE PARRIED</td><td>Убить парированной пулей / монетой</td><td>+300 (к киллу)</td></tr>
+                                        <tr><td class="teal-text">DRONE BOMBER</td><td>Добить / пнуть камикадзе-дрона [F]</td><td>+250 (+450 enr.)</td></tr>
+                                        <tr><td class="cyan-text">DISRESPECT</td><td>Добить врага кулаком [F]</td><td>+250</td></tr>
+                                        <tr><td class="yellow-text">ENRAGED DOWN</td><td>Бонус за усиленного врага</td><td>+200</td></tr>
+                                        <tr><td>PROJECTILE BOOST</td><td>Убийство дробовиком ближе 75 px</td><td>+180 (к киллу)</td></tr>
+                                        <tr><td>CHAIN KILL</td><td>Убийство взрывом дрона</td><td>+180 (+380 enr.)</td></tr>
+                                        <tr><td class="blue-text">CONDUCTOR</td><td>Убийство из рейлгана</td><td>+150 (к киллу)</td></tr>
+                                        <tr><td class="green-text">WHIPLASHED</td><td>Попадание / убийство хлыстом [E]</td><td>+40 / +120</td></tr>
+                                        <tr><td>PUNCH / KILL</td><td>Удар кулаком / базовое убийство</td><td>+40 / +120</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading green">УПРАВЛЕНИЕ</h2>
+                            <div class="keybind-grid">
+                                <div class="keybind-item"><span class="keycap">WASD</span><span class="keybind-desc">Движение (поддержка стрелок и кириллицы)</span></div>
+                                <div class="keybind-item"><span class="keycap">МЫШЬ</span><span class="keybind-desc">Прицеливание</span></div>
+                                <div class="keybind-item"><span class="keycap">ЛКМ</span><span class="keybind-desc">Огонь из выбранного оружия</span></div>
+                                <div class="keybind-item"><span class="keycap">ПКМ</span><span class="keybind-desc">Бросок монеты (Револьвер: Марксман)</span></div>
+                                <div class="keybind-item"><span class="keycap">1 – 4</span><span class="keybind-desc">Выбор оружия ([1] повторно — Марксман)</span></div>
+                                <div class="keybind-item"><span class="keycap">F</span><span class="keybind-desc">Кулак Feedbacker / Парирование / Bomber</span></div>
+                                <div class="keybind-item"><span class="keycap">E</span><span class="keybind-desc">Хлыст Whiplash (притянуть и оглушить)</span></div>
+                                <div class="keybind-item"><span class="keycap">P</span><span class="keybind-desc">Пауза (таймеры корректно ставятся на паузу)</span></div>
+                                <div class="keybind-item"><span class="keycap">M</span><span class="keybind-desc">Включить / выключить звук</span></div>
+                                <div class="keybind-item"><span class="keycap">ESC</span><span class="keybind-desc">Закрыть архив / выйти в меню после смерти</span></div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading">СОВЕТЫ ПО ВЫЖИВАНИЮ</h2>
+                            <div class="doc-grid">
+                                <div class="doc-callout callout-cyan">
+                                    <div class="sys-text-main callout-title cyan">ИСПОЛЬЗУЙ ДРОНОВ</div>
+                                    <p class="doc-desc">Когда <span class="teal-text">Drone</span> замигал красным, не убегай слепо — бей кулаком <span class="cyan-text">[F]</span>! Взрыв <span class="teal-text">DRONE BOMBER</span> не заденет тебя, но снесёт 85 HP всем рядом и запустит цепную реакцию.</p>
+                                </div>
+                                <div class="doc-callout callout-yellow">
+                                    <div class="sys-text-main callout-title yellow">БОЙ С БОССОМ</div>
+                                    <p class="doc-desc">Веер сфер <span class="yellow-text">Malicious Face</span> отлично парируется ради +100 HP. Во время зарядки <span class="yellow-text">MALICIOUS BEAM</span> следи за переходом пунктира в сплошной жёлтый луч — уходи в сторону после «!».</p>
                                 </div>
                             </div>
                         </div>
@@ -462,6 +741,7 @@
                 </div>
 
                 <div class="docs-footer">
+                    <div class="docs-footer-hint">НАВИГАЦИЯ: [1–4] / [← →] ВКЛАДКИ • [ESC] ЗАКРЫТЬ</div>
                     <button type="button" id="docs-close-btn">ЗАКРЫТЬ АРХИВ</button>
                 </div>
             </div>

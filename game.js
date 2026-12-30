@@ -2908,9 +2908,19 @@
     }
 
     /* ==================== АРХИВ ==================== */
+    let currentDocsTab = 0;
+
     function showDocsTab(tabIndex) {
-        dom.tabContents.forEach((c, i) => c.classList.toggle('active', i === tabIndex));
-        dom.tabBtns.forEach((btn, i) => btn.classList.toggle('active', i === tabIndex));
+        const count = dom.tabBtns.length;
+        if (!count) return;
+        const safeIndex = ((tabIndex % count) + count) % count;
+        currentDocsTab = safeIndex;
+        dom.tabContents.forEach((c, i) => c.classList.toggle('active', i === safeIndex));
+        dom.tabBtns.forEach((btn, i) => {
+            const isActive = i === safeIndex;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-selected', String(isActive));
+        });
         if (dom.docsScroll) dom.docsScroll.scrollTop = 0;
     }
 
@@ -2956,9 +2966,29 @@
             const keyStr = e.key.toLowerCase();
             keys[keyStr] = true;
 
-            if (!dom.docsScreen.classList.contains('hidden') && e.key === 'Escape') {
-                closeDocs();
-                return;
+            if (!dom.docsScreen.classList.contains('hidden')) {
+                if (e.key === 'Escape') {
+                    closeDocs();
+                    return;
+                }
+                if (e.key === 'ArrowRight') {
+                    sfx.uiClick();
+                    showDocsTab(currentDocsTab + 1);
+                    return;
+                }
+                if (e.key === 'ArrowLeft') {
+                    sfx.uiClick();
+                    showDocsTab(currentDocsTab - 1);
+                    return;
+                }
+                if (['1', '2', '3', '4'].includes(e.key)) {
+                    const idx = Number(e.key) - 1;
+                    if (idx < dom.tabBtns.length) {
+                        sfx.uiClick();
+                        showDocsTab(idx);
+                    }
+                    return;
+                }
             }
             if ((keyStr === 'm' || keyStr === 'ь') && !e.repeat) {
                 toggleMute();

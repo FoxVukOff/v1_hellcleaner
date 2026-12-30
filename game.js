@@ -71,6 +71,33 @@
     const PUNCH_DURATION = 160;
     const PUNCH_RADIUS = 135;
 
+    // BETA-ФЛАГ: выключен в живой игре!
+    // Пока false, на 10-й волне по-прежнему спавнится временный ENRAGED Malicious Face.
+    const ENABLE_CERBERUS_BETA = false;
+    const CERBERUS_BETA_CONFIG = {
+        baseHp: 1550,
+        hpPerTier: 650,
+        radius: 46,
+        baseSpeed: 1.65,
+        speedPerTier: 0.12,
+        dashSpeed: 11.5,
+        dashWindupMs: 620,
+        dashDurationMs: 340,
+        dashCooldownMs: 3400,
+        orbWindupMs: 700,
+        orbCooldownMs: 2800,
+        orbSpeed: 10.5,
+        orbSplashRadius: 95,
+        stompRange: 170,
+        stompWindupMs: 680,
+        stompRadius: 175,
+        stompCooldownMs: 4200,
+        recoverMs: 450,
+        enrageHpRatio: 0.5,
+        enrageCooldownMult: 0.76,
+        enrageDashMult: 1.18
+    };
+
     const STYLE_RANKS = [
         { name: 'D', title: 'DESTRUCTIVE', color: '#888888', min: 0, max: 1000, titleSize: '11px', titleTrack: '2px', rankSize: '42px' },
         { name: 'C', title: 'CHAOTIC', color: '#00ff00', min: 1000, max: 2000, titleSize: '11px', titleTrack: '2px', rankSize: '42px' },
@@ -668,6 +695,7 @@
         chapter: '',
         bossVisible: null,
         bossEnraged: null,
+        bossKind: '',
         bossPct: -1,
         bossText: '',
         weapon: -1,
@@ -834,20 +862,177 @@
         });
     }
 
+    function spawnCerberusBeta(now) {
+        // BETA: прототип каменного стража Cerberus (выключен через ENABLE_CERBERUS_BETA = false)
+        const bossTier = Math.max(1, Math.floor(wave / 5));
+        const maxHp = CERBERUS_BETA_CONFIG.baseHp + (bossTier - 1) * CERBERUS_BETA_CONFIG.hpPerTier;
+        const bx = WIDTH / 2;
+        const by = Math.max(170, HEIGHT * 0.26);
+        const boss = {
+            x: bx,
+            y: by,
+            radius: CERBERUS_BETA_CONFIG.radius,
+            speed: CERBERUS_BETA_CONFIG.baseSpeed + bossTier * CERBERUS_BETA_CONFIG.speedPerTier,
+            health: maxHp,
+            maxHealth: maxHp,
+            damage: 24 + bossTier * 4,
+            angle: Math.atan2(player.y - by, player.x - bx),
+            type: 'boss',
+            bossKind: 'cerberus',
+            beta: true,
+            bossTier,
+            buffed: false,
+            state: 'stalk', // 'stalk' | 'dash_windup' | 'dash' | 'throw_windup' | 'stomp_windup' | 'recover'
+            stateEndsAt: 0,
+            dashAngle: 0,
+            dashHitPlayer: false,
+            lastDash: now - 1600,
+            lastOrb: now - 1200,
+            lastStomp: now - 2200,
+            hookStun: 0,
+            exploded: false
+        };
+        enemies.push(boss);
+        activeBoss = boss;
+        createParticles(bx, by, 58, '#ff9944', 5, 16, 3, 12, 16, 40);
+        screenShake = 20;
+        sfx.bossRoar();
+        spawnFloatingText(bx, by - boss.radius - 18, 'CERBERUS [BETA]', '#ffdd88', 18, 72);
+        return boss;
+    }
+
+    function stepCerberusBetaAI(e, dist, edx, edy, dt, now) {
+        const cfg = CERBERUS_BETA_CONFIG;
+        // Переход во 2-ю фазу ENRAGED при <= 50% HP
+        if (!e.buffed && e.health > 0 && e.health <= e.maxHealth * cfg.enrageHpRatio) {
+            e.buffed = true;
+            e.speed *= 1.15;
+            screenShake = 22;
+            flashActive = Math.max(flashActive, 8);
+            sfx.bossRoar();
+            createParticles(e.x, e.y, 44, '#ff2200', 5, 14, 3, 12, 14, 34);
+            spawnFloatingText(e.x, e.y - e.radius - 20, 'CERBERUS ENRAGED!', '#ff4422', 20, 74);
+        }
+
+        const cdMult = e.buffed ? cfg.enrageCooldownMult : 1;
+        const nx = edx / dist;
+        const ny = edy / dist;
+
+        if (e.state === 'stalk') {
+            e.x += nx * e.speed * dt;
+            e.y += ny * e.speed * dt;
+
+            if (dist <= cfg.stompRange && now - e.lastStomp >= cfg.stompCooldownMs * cdMult) {
+                e.state = 'stomp_windup';
+                e.stateEndsAt = now + Math.round(cfg.stompWindupMs * cdMult);
+                sfx.bossCharge();
+            } else if (now - e.lastDash >= cfg.dashCooldownMs * cdMult && dist > 140) {
+                e.state = 'dash_windup';
+                e.dashAngle = e.angle;
+                e.dashHitPlayer = false;
+                e.stateEndsAt = now + Math.round(cfg.dashWindupMs * cdMult);
+                sfx.bossCharge();
+            } else if (now - e.lastOrb >= cfg.orbCooldownMs * cdMult && dist >= 165) {
+                e.state = 'throw_windup';
+                e.stateEndsAt = now + Math.round(cfg.orbWindupMs * cdMult);
+                sfx.bossCharge();
+            }
+        } else if (e.state === 'dash_windup') {
+            e.dashAngle = e.angle;
+            if (now >= e.stateEndsAt) {
+                e.state = 'dash';
+                e.stateEndsAt = now + cfg.dashDurationMs;
+                screenShake = Math.max(screenShake, 10);
+            }
+        } else if (e.state === 'dash') {
+            const dashMul = e.buffed ? cfg.enrageDashMult : 1;
+            const dSpeed = cfg.dashSpeed * dashMul * dt;
+            e.x += Math.cos(e.dashAngle) * dSpeed;
+            e.y += Math.sin(e.dashAngle) * dSpeed;
+            if (Math.random() < 0.65 * dt) {
+                createParticles(e.x, e.y, 1, e.buffed ? '#ff4400' : '#ffaa44', 3, 7, 1, 3, 8, 16);
+            }
+            if (!e.dashHitPlayer && player.invincible <= 0 && dist < player.radius + e.radius + 10) {
+                e.dashHitPlayer = true;
+                player.health -= (32 + e.bossTier * 4);
+                player.invincible = 55;
+                sfx.playerHit();
+                screenShake = 18;
+                createParticles(player.x, player.y, 22, '#ff6622', 4, 12, 3, 10, 10, 24);
+                if (player.health <= 0) endGame();
+            }
+            if (now >= e.stateEndsAt) {
+                e.lastDash = now;
+                e.state = 'recover';
+                e.stateEndsAt = now + Math.round(cfg.recoverMs * cdMult);
+            }
+        } else if (e.state === 'throw_windup') {
+            if (now >= e.stateEndsAt) {
+                const ang = e.angle;
+                enemyBullets.push({
+                    x: e.x + Math.cos(ang) * (e.radius * 0.9),
+                    y: e.y + Math.sin(ang) * (e.radius * 0.9),
+                    vx: Math.cos(ang) * cfg.orbSpeed * (e.buffed ? 1.14 : 1),
+                    vy: Math.sin(ang) * cfg.orbSpeed * (e.buffed ? 1.14 : 1),
+                    damage: 24 + e.bossTier * 3,
+                    size: 16,
+                    color: e.buffed ? '#ff4400' : '#ffaa22',
+                    life: 160,
+                    isCerberusOrb: true,
+                    splashRadius: cfg.orbSplashRadius
+                });
+                e.lastOrb = now;
+                e.state = 'recover';
+                e.stateEndsAt = now + Math.round(cfg.recoverMs * cdMult);
+                createParticles(
+                    e.x + Math.cos(ang) * e.radius,
+                    e.y + Math.sin(ang) * e.radius,
+                    18, '#ffbb33', 4, 10, 2, 8, 10, 20
+                );
+            }
+        } else if (e.state === 'stomp_windup') {
+            if (now >= e.stateEndsAt) {
+                explosionRings.push({ x: e.x, y: e.y, radius: cfg.stompRadius, life: 24, maxLife: 24, fromPunch: false });
+                sfx.droneBoom();
+                screenShake = Math.max(screenShake, 20);
+                createParticles(e.x, e.y, 34, e.buffed ? '#ff3300' : '#ccaa88', 5, 13, 3, 12, 12, 28);
+                if (player.invincible <= 0 && dist <= cfg.stompRadius + player.radius * 0.35) {
+                    player.health -= (28 + e.bossTier * 4);
+                    player.invincible = 50;
+                    sfx.playerHit();
+                    player.x += nx * 36;
+                    player.y += ny * 36;
+                    if (player.health <= 0) endGame();
+                }
+                e.lastStomp = now;
+                e.state = 'recover';
+                e.stateEndsAt = now + Math.round(cfg.recoverMs * cdMult);
+            }
+        } else if (e.state === 'recover') {
+            if (now >= e.stateEndsAt) {
+                e.state = 'stalk';
+            }
+        }
+
+        e.x = Math.max(e.radius + 16, Math.min(WIDTH - e.radius - 16, e.x));
+        e.y = Math.max(e.radius + 130, Math.min(HEIGHT - e.radius - 16, e.y));
+    }
+
     function recordEnemyKill(e, source, bullet) {
         if (e.type === 'boss') {
+            const isCerberus = e.bossKind === 'cerberus';
             activeBoss = null;
             score += 1200 + wave * 120;
             killsThisWave++;
             createExplosion(e.x, e.y, true);
-            createParticles(e.x, e.y, 70, '#ffaa44', 7, 20, 4, 15, 22, 55);
+            createParticles(e.x, e.y, 70, isCerberus ? '#ffbb66' : '#ffaa44', 7, 20, 4, 15, 22, 55);
             spawnBlood(e.x, e.y, 38, 2.0);
             freezeFrames = 10;
             flashActive = 16;
             screenShake = 30;
             sfx.bossDown();
-            addStylePoints(1200, 'MALICIOUS DOWN');
-            spawnFloatingText(e.x, e.y - 24, 'MALICIOUS DOWN!', '#ffdd66', 22, 72);
+            addStylePoints(isCerberus ? 1400 : 1200, isCerberus ? 'CERBERUS DOWN' : 'MALICIOUS DOWN');
+            spawnFloatingText(e.x, e.y - 24, isCerberus ? 'CERBERUS DOWN!' : 'MALICIOUS DOWN!', '#ffdd66', 22, 72);
             return;
         }
 
@@ -1275,6 +1460,7 @@
         hudCache.chapter = '';
         hudCache.bossVisible = null;
         hudCache.bossEnraged = null;
+        hudCache.bossKind = '';
         hudCache.bossPct = -1;
         hudCache.bossText = '';
         hudCache.weapon = -1;
@@ -1329,6 +1515,10 @@
                 if (e.lastBeam) e.lastBeam += pauseDuration;
                 if (e.beamChargeEnd) e.beamChargeEnd += pauseDuration;
                 if (e.kamikazeReadyAt) e.kamikazeReadyAt += pauseDuration;
+                if (e.stateEndsAt) e.stateEndsAt += pauseDuration;
+                if (e.lastDash) e.lastDash += pauseDuration;
+                if (e.lastOrb) e.lastOrb += pauseDuration;
+                if (e.lastStomp) e.lastStomp += pauseDuration;
             });
             if (hook.cooldownEnd) hook.cooldownEnd += pauseDuration;
             if (punchCooldownEnd) punchCooldownEnd += pauseDuration;
@@ -1884,7 +2074,9 @@
                 const dist = Math.hypot(edx, edy) || 1;
                 e.angle = Math.atan2(edy, edx);
 
-                if (e.type === 'boss') {
+                if (e.type === 'boss' && e.bossKind === 'cerberus') {
+                    stepCerberusBetaAI(e, dist, edx, edy, dt, now);
+                } else if (e.type === 'boss') {
                     // Движение каменного босса по дуге на средней дистанции
                     const idealMin = 240;
                     const idealMax = 380;
@@ -2165,10 +2357,14 @@
                     continue;
                 }
                 if (Math.hypot(b.x - player.x, b.y - player.y) < player.radius + b.size + 5 && player.invincible <= 0) {
+                    if (b.isCerberusOrb && b.splashRadius) {
+                        explosionRings.push({ x: b.x, y: b.y, radius: b.splashRadius, life: 20, maxLife: 20, fromPunch: false });
+                        sfx.droneBoom();
+                    }
                     player.health -= b.damage;
                     player.invincible = 42;
                     sfx.playerHit();
-                    createParticles(b.x, b.y, 16, '#ff2266', 4, 11, 2, 9, 10, 25);
+                    createParticles(b.x, b.y, 16, b.isCerberusOrb ? '#ffaa22' : '#ff2266', 4, 11, 2, 9, 10, 25);
                     enemyBullets.splice(i, 1);
                     if (player.health <= 0) endGame();
                 }
@@ -2192,19 +2388,25 @@
                     for (let i = 0; i < 4; i++) addSpawnIndicator();
                 } else if (isBossWave(wave)) {
                     spawnIndicators = [];
-                    // ВРЕМЕННЫЙ ПЛЕЙСХОЛДЕР: на 10-й волне спавнится ENRAGED Malicious Face, пока не добавим Cerberus
-                    const isTempEnragedBoss = (wave === 10);
-                    spawnMaliciousFace(now, isTempEnragedBoss);
-                    spawnFloatingText(
-                        player.x,
-                        player.y - player.radius - 26,
-                        isTempEnragedBoss
-                            ? `ВОЛНА ${String(wave).padStart(2, '0')} • ENRAGED БОСС`
-                            : `ВОЛНА ${String(wave).padStart(2, '0')} • БОСС`,
-                        isTempEnragedBoss ? '#ff5522' : '#ffbb66',
-                        20,
-                        72
-                    );
+                    // BETA: Cerberus подключится на 10-й волне только при ENABLE_CERBERUS_BETA = true
+                    if (wave === 10 && ENABLE_CERBERUS_BETA) {
+                        spawnCerberusBeta(now);
+                        spawnFloatingText(player.x, player.y - player.radius - 26, `ВОЛНА ${String(wave).padStart(2, '0')} • CERBERUS`, '#ffdd88', 20, 72);
+                    } else {
+                        // ВРЕМЕННЫЙ ПЛЕЙСХОЛДЕР: на 10-й волне спавнится ENRAGED Malicious Face, пока не включим Cerberus
+                        const isTempEnragedBoss = (wave === 10);
+                        spawnMaliciousFace(now, isTempEnragedBoss);
+                        spawnFloatingText(
+                            player.x,
+                            player.y - player.radius - 26,
+                            isTempEnragedBoss
+                                ? `ВОЛНА ${String(wave).padStart(2, '0')} • ENRAGED БОСС`
+                                : `ВОЛНА ${String(wave).padStart(2, '0')} • БОСС`,
+                            isTempEnragedBoss ? '#ff5522' : '#ffbb66',
+                            20,
+                            72
+                        );
+                    }
                 } else {
                     sfx.waveUp();
                     spawnFloatingText(player.x, player.y - player.radius - 26, `ВОЛНА ${String(wave).padStart(2, '0')}`, chapter === 'limbo' ? '#55ffbb' : '#ffff00', 22, 68);
@@ -2381,10 +2583,13 @@
         }
         if (bossAlive) {
             const bEnraged = Boolean(activeBoss.buffed);
-            if (hudCache.bossEnraged !== bEnraged) {
+            const bKind = activeBoss.bossKind || 'malicious';
+            if (hudCache.bossEnraged !== bEnraged || hudCache.bossKind !== bKind) {
                 hudCache.bossEnraged = bEnraged;
+                hudCache.bossKind = bKind;
                 if (dom.bossBar) dom.bossBar.classList.toggle('enraged', bEnraged);
-                if (dom.bossName) dom.bossName.textContent = bEnraged ? 'MALICIOUS FACE [ENRAGED]' : 'MALICIOUS FACE';
+                const baseLabel = bKind === 'cerberus' ? 'CERBERUS' : 'MALICIOUS FACE';
+                if (dom.bossName) dom.bossName.textContent = bEnraged ? `${baseLabel} [ENRAGED]` : baseLabel;
             }
             const bPct = Math.max(0, Math.round((activeBoss.health / activeBoss.maxHealth) * 200) / 2);
             if (hudCache.bossPct !== bPct) {
@@ -2683,8 +2888,34 @@
                     shadowColor = e.beamChargeEnd > 0 ? '#ffcc33' : (e.buffed ? '#ff1100' : '#ff4400');
                 }
 
+                // Телеграф атак BETA Cerberus (выключен в игре, пока ENABLE_CERBERUS_BETA === false)
+                if (e.type === 'boss' && e.bossKind === 'cerberus') {
+                    if (e.state === 'dash_windup') {
+                        const tx = e.x + Math.cos(e.dashAngle) * 260;
+                        const ty = e.y + Math.sin(e.dashAngle) * 260;
+                        ctx.save();
+                        ctx.strokeStyle = e.buffed ? '#ff4422' : '#ffaa44';
+                        ctx.lineWidth = 6;
+                        ctx.setLineDash([14, 10]);
+                        ctx.beginPath();
+                        ctx.moveTo(e.x, e.y);
+                        ctx.lineTo(tx, ty);
+                        ctx.stroke();
+                        ctx.restore();
+                    } else if (e.state === 'stomp_windup') {
+                        ctx.save();
+                        ctx.strokeStyle = e.buffed ? 'rgba(255, 50, 0, 0.8)' : 'rgba(255, 170, 68, 0.72)';
+                        ctx.lineWidth = 4;
+                        ctx.setLineDash([10, 8]);
+                        ctx.beginPath();
+                        ctx.arc(e.x, e.y, CERBERUS_BETA_CONFIG.stompRadius, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+
                 // Телеграф луча MALICIOUS FACE
-                if (e.type === 'boss' && e.beamChargeEnd > 0) {
+                if (e.type === 'boss' && e.bossKind !== 'cerberus' && e.beamChargeEnd > 0) {
                     const len = Math.max(WIDTH, HEIGHT) * 1.45;
                     const tx = e.x + Math.cos(e.beamAngle) * len;
                     const ty = e.y + Math.sin(e.beamAngle) * len;
@@ -2707,7 +2938,27 @@
                 ctx.translate(e.x, e.y);
                 ctx.rotate(e.type === 'boss' ? e.angle + Math.sin(now / 180) * 0.06 : e.angle + wobble);
 
-                if (e.type === 'boss') {
+                if (e.type === 'boss' && e.bossKind === 'cerberus') {
+                    const r = e.radius;
+                    // Каменный страж Cerberus (BETA)
+                    ctx.fillStyle = '#2d2825';
+                    ctx.fillRect(-r * 0.86, -r * 0.96, r * 1.65, r * 1.92);
+                    ctx.fillStyle = e.buffed ? '#6e342d' : '#58524c';
+                    ctx.fillRect(-r * 0.76, -r * 0.84, r * 1.46, r * 1.68);
+                    // Плечи / шлем
+                    ctx.fillStyle = '#8b8278';
+                    ctx.fillRect(-r * 0.66, -r * 0.8, r * 0.55, r * 0.3);
+                    ctx.fillRect(-r * 0.66, r * 0.5, r * 0.55, r * 0.3);
+                    // Яблоко-сфера в руке
+                    ctx.fillStyle = e.state === 'throw_windup' ? '#ffff77' : '#ffaa22';
+                    ctx.beginPath();
+                    ctx.arc(r * 0.72, r * 0.38, r * 0.28, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Пылающие глаза
+                    ctx.fillStyle = eyeColor;
+                    ctx.fillRect(r * 0.14, -r * 0.32, r * 0.26, r * 0.18);
+                    ctx.fillRect(r * 0.14, r * 0.14, r * 0.26, r * 0.18);
+                } else if (e.type === 'boss') {
                     const r = e.radius;
                     // Каменная голова Malicious Face
                     ctx.fillStyle = '#3b302a';

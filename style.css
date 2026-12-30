@@ -971,7 +971,7 @@ h1 {
     opacity: 0.85;
 }
 
-/* ==================== ДОКУМЕНТАЦИЯ (АРХИВ) — ПОВЁРНУТАЯ РАМКА, ПРЯМОЙ ТЕКСТ ==================== */
+/* ==================== ДОКУМЕНТАЦИЯ (АРХИВ) — ПОЛНЫЙ НАКЛОН -10deg, ПРЯМОЙ ТЕКСТ ==================== */
 #docs-screen {
     position: fixed;
     inset: 0;
@@ -979,16 +979,16 @@ h1 {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px 44px;
+    padding: 20px 64px;
     z-index: 70;
     pointer-events: auto;
 }
 
 .docs-container {
     position: relative;
-    width: min(1060px, calc(100vw - 96px));
-    max-height: 88vh;
-    padding: 0 40px;
+    width: min(1120px, calc(100vw - 128px));
+    max-height: 80vh;
+    padding: 0 clamp(32px, 8.6vh, 84px);
     display: flex;
     flex-direction: column;
     overflow: visible;
@@ -1002,7 +1002,7 @@ h1 {
     content: '';
     position: absolute;
     inset: 0;
-    transform: skewX(-5deg);
+    transform: skewX(-10deg);
     background: linear-gradient(135deg, rgba(22, 0, 0, 0.97), rgba(88, 0, 0, 0.93));
     border-left: 8px solid #ffff00;
     border-top: 2px solid #ff4400;
@@ -1940,17 +1940,17 @@ h1 {
     }
 
     #docs-screen {
-        padding: 16px 18px;
+        padding: 16px 22px;
     }
 
     .docs-container {
-        width: calc(100vw - 34px);
-        max-height: 90vh;
-        padding: 0 18px;
+        width: calc(100vw - 44px);
+        max-height: 86vh;
+        padding: 0 clamp(20px, 3.6vh, 32px);
     }
 
     .docs-container::before {
-        transform: skewX(-2deg);
+        transform: skewX(-4deg);
     }
 
     .docs-header,

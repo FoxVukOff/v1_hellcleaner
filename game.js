@@ -19,6 +19,10 @@
         bossName: document.getElementById('boss-name'),
         bossHpText: document.getElementById('boss-hp-text'),
         bossFill: document.getElementById('boss-fill'),
+        bossBar2: document.getElementById('boss-bar-2'),
+        bossName2: document.getElementById('boss-name-2'),
+        bossHpText2: document.getElementById('boss-hp-text-2'),
+        bossFill2: document.getElementById('boss-fill-2'),
         chapterBanner: document.getElementById('chapter-banner'),
         chapterBannerLayer: document.getElementById('chapter-banner-layer'),
         chapterBannerSub: document.getElementById('chapter-banner-sub'),
@@ -696,11 +700,10 @@
         scoreText: '',
         waveText: '',
         chapter: '',
-        bossVisible: null,
-        bossEnraged: null,
-        bossKind: '',
-        bossPct: -1,
-        bossText: '',
+        bossSlots: [
+            { visible: null, enraged: null, label: '', pct: -1, text: '' },
+            { visible: null, enraged: null, label: '', pct: -1, text: '' }
+        ],
         weapon: -1,
         variant: -1,
         hookPct: -1,
@@ -1432,10 +1435,19 @@
             dom.bossBar.classList.add('hidden');
             dom.bossBar.classList.remove('enraged');
         }
+        if (dom.bossBar2) {
+            dom.bossBar2.classList.add('hidden');
+            dom.bossBar2.classList.remove('enraged');
+        }
         if (dom.lowHpVignette) dom.lowHpVignette.style.opacity = '0';
         hudCache.lowHpOp = -1;
-        hudCache.bossVisible = null;
-        hudCache.bossEnraged = null;
+        hudCache.bossSlots.forEach((slot) => {
+            slot.visible = null;
+            slot.enraged = null;
+            slot.label = '';
+            slot.pct = -1;
+            slot.text = '';
+        });
         applyScanlinesVisibility(false);
 
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
@@ -1511,6 +1523,10 @@
             dom.bossBar.classList.add('hidden');
             dom.bossBar.classList.remove('enraged');
         }
+        if (dom.bossBar2) {
+            dom.bossBar2.classList.add('hidden');
+            dom.bossBar2.classList.remove('enraged');
+        }
 
         dom.healthFill.style.width = '100%';
         dom.healthText.textContent = `${player.maxHealth} / ${player.maxHealth}`;
@@ -1529,11 +1545,13 @@
         hudCache.scoreText = '';
         hudCache.waveText = '';
         hudCache.chapter = '';
-        hudCache.bossVisible = null;
-        hudCache.bossEnraged = null;
-        hudCache.bossKind = '';
-        hudCache.bossPct = -1;
-        hudCache.bossText = '';
+        hudCache.bossSlots.forEach((slot) => {
+            slot.visible = null;
+            slot.enraged = null;
+            slot.label = '';
+            slot.pct = -1;
+            slot.text = '';
+        });
         hudCache.weapon = -1;
         hudCache.variant = -1;
         hudCache.hookPct = -1;
@@ -2648,36 +2666,56 @@
         }
 
         const livingBosses = enemies.filter((en) => en.type === 'boss' && en.health > 0);
-        const cerberusPairAlive = livingBosses.filter((en) => en.bossKind === 'cerberus');
-        const bossAlive = cerberusPairAlive.length > 0 || Boolean(activeBoss && activeBoss.health > 0 && enemies.includes(activeBoss));
-        if (hudCache.bossVisible !== bossAlive) {
-            hudCache.bossVisible = bossAlive;
-            if (dom.bossBar) dom.bossBar.classList.toggle('hidden', !bossAlive);
-        }
-        if (bossAlive) {
-            const isCerbHud = cerberusPairAlive.length > 0;
-            const bEnraged = isCerbHud ? cerberusPairAlive.some((en) => en.buffed) : Boolean(activeBoss.buffed);
-            const bLabel = isCerbHud
-                ? (cerberusPairAlive.length > 1 ? 'CERBERUS DUO' : (bEnraged ? 'CERBERUS [ENRAGED]' : 'CERBERUS'))
-                : (bEnraged ? 'MALICIOUS FACE [ENRAGED]' : 'MALICIOUS FACE');
-            if (hudCache.bossEnraged !== bEnraged || hudCache.bossKind !== bLabel) {
-                hudCache.bossEnraged = bEnraged;
-                hudCache.bossKind = bLabel;
-                if (dom.bossBar) dom.bossBar.classList.toggle('enraged', bEnraged);
-                if (dom.bossName) dom.bossName.textContent = bLabel;
+        const cerberusPairAlive = livingBosses
+            .filter((en) => en.bossKind === 'cerberus')
+            .sort((a, b) => (a.pairIndex || 0) - (b.pairIndex || 0));
+
+        const slotElements = [
+            { bar: dom.bossBar, name: dom.bossName, hpText: dom.bossHpText, fill: dom.bossFill },
+            { bar: dom.bossBar2, name: dom.bossName2, hpText: dom.bossHpText2, fill: dom.bossFill2 }
+        ];
+
+        const updateBossSlot = (idx, boss, labelOverride) => {
+            const els = slotElements[idx];
+            const cache = hudCache.bossSlots[idx];
+            const visible = Boolean(boss && boss.health > 0);
+            if (cache.visible !== visible) {
+                cache.visible = visible;
+                if (els.bar) els.bar.classList.toggle('hidden', !visible);
             }
-            const curHp = isCerbHud ? cerberusPairAlive.reduce((s, en) => s + Math.max(0, en.health), 0) : Math.max(0, activeBoss.health);
-            const maxHpTotal = isCerbHud ? cerberusPairAlive.reduce((s, en) => s + en.maxHealth, 0) : activeBoss.maxHealth;
-            const bPct = Math.max(0, Math.round((curHp / Math.max(1, maxHpTotal)) * 200) / 2);
-            if (hudCache.bossPct !== bPct) {
-                hudCache.bossPct = bPct;
-                if (dom.bossFill) dom.bossFill.style.width = `${bPct}%`;
+            if (!visible) return;
+            const enraged = Boolean(boss.buffed);
+            const baseLabel = labelOverride || (boss.bossKind === 'cerberus' ? 'CERBERUS' : 'MALICIOUS FACE');
+            const label = enraged ? `${baseLabel} [ENRAGED]` : baseLabel;
+            if (cache.enraged !== enraged || cache.label !== label) {
+                cache.enraged = enraged;
+                cache.label = label;
+                if (els.bar) els.bar.classList.toggle('enraged', enraged);
+                if (els.name) els.name.textContent = label;
             }
-            const bText = `${Math.max(0, Math.ceil(curHp))} / ${maxHpTotal}`;
-            if (hudCache.bossText !== bText) {
-                hudCache.bossText = bText;
-                if (dom.bossHpText) dom.bossHpText.textContent = bText;
+            const curHp = Math.max(0, boss.health);
+            const maxHp = Math.max(1, boss.maxHealth);
+            const pct = Math.max(0, Math.round((curHp / maxHp) * 200) / 2);
+            if (cache.pct !== pct) {
+                cache.pct = pct;
+                if (els.fill) els.fill.style.width = `${pct}%`;
             }
+            const text = `${Math.max(0, Math.ceil(curHp))} / ${boss.maxHealth}`;
+            if (cache.text !== text) {
+                cache.text = text;
+                if (els.hpText) els.hpText.textContent = text;
+            }
+        };
+
+        if (cerberusPairAlive.length > 0) {
+            const c0 = cerberusPairAlive.find((en) => (en.pairIndex || 0) === 0) || null;
+            const c1 = cerberusPairAlive.find((en) => (en.pairIndex || 0) === 1) || null;
+            updateBossSlot(0, c0, 'CERBERUS I');
+            updateBossSlot(1, c1, 'CERBERUS II');
+        } else {
+            const singleBoss = activeBoss && activeBoss.health > 0 && enemies.includes(activeBoss) ? activeBoss : null;
+            updateBossSlot(0, singleBoss, null);
+            updateBossSlot(1, null, null);
         }
 
         const activeWeapon = weapons[currentWeapon];

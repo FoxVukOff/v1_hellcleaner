@@ -49,15 +49,28 @@
             </div>
         </div>
 
-        <!-- BOSS HEALTH BAR -->
-        <div id="boss-bar" class="sys-panel hidden">
-            <div class="unskew boss-bar-inner">
-                <div class="boss-header">
-                    <span id="boss-name" class="sys-text-main boss-name">MALICIOUS FACE</span>
-                    <span id="boss-hp-text" class="sys-text-sub boss-hp-text">1100 / 1100</span>
+        <!-- BOSS HEALTH BARS (1 bar normally, 2 stacked bars for Cerberus duo) -->
+        <div id="boss-bars-wrap">
+            <div id="boss-bar" class="sys-panel boss-bar hidden">
+                <div class="unskew boss-bar-inner">
+                    <div class="boss-header">
+                        <span id="boss-name" class="sys-text-main boss-name">MALICIOUS FACE</span>
+                        <span id="boss-hp-text" class="sys-text-sub boss-hp-text">1100 / 1100</span>
+                    </div>
+                    <div id="boss-fill-container" class="boss-fill-container">
+                        <div id="boss-fill" class="boss-fill"></div>
+                    </div>
                 </div>
-                <div id="boss-fill-container">
-                    <div id="boss-fill"></div>
+            </div>
+            <div id="boss-bar-2" class="sys-panel boss-bar hidden">
+                <div class="unskew boss-bar-inner">
+                    <div class="boss-header">
+                        <span id="boss-name-2" class="sys-text-main boss-name">CERBERUS II</span>
+                        <span id="boss-hp-text-2" class="sys-text-sub boss-hp-text">1150 / 1150</span>
+                    </div>
+                    <div class="boss-fill-container">
+                        <div id="boss-fill-2" class="boss-fill"></div>
+                    </div>
                 </div>
             </div>
         </div>

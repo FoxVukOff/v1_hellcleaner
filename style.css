@@ -446,6 +446,79 @@ h1 {
     will-change: opacity, transform;
 }
 
+/* ==================== КНОПКА ЗВУКА И ВИНЬЕТКА НИЗКОГО HP ==================== */
+.sound-toggle-btn {
+    position: fixed;
+    top: 96px;
+    left: 28px;
+    z-index: 62;
+    padding: 9px 14px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, rgba(0, 32, 48, 0.9), rgba(0, 100, 140, 0.85));
+    border-left: 5px solid #00ffff;
+    border-top: 2px solid #00aaff;
+    border-bottom: 2px solid #00aaff;
+    box-shadow: 0 0 18px rgba(0, 170, 255, 0.45), inset 0 0 10px rgba(0, 255, 255, 0.28);
+    color: #ffffff;
+    text-shadow: 0 0 10px #00ffff;
+    transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+}
+
+.sound-toggle-btn:hover {
+    transform: skewX(-10deg) scale(1.05);
+    border-left-color: #ffffff;
+    box-shadow: 0 0 28px #00ffff, inset 0 0 16px rgba(0, 255, 255, 0.45);
+}
+
+.sound-toggle-btn.muted {
+    background: linear-gradient(90deg, rgba(24, 6, 6, 0.88), rgba(70, 10, 10, 0.78));
+    border-left-color: #888888;
+    border-top-color: #552222;
+    border-bottom-color: #552222;
+    box-shadow: none;
+    color: #cc9999;
+    text-shadow: none;
+    opacity: 0.78;
+}
+
+.sound-toggle-btn.muted:hover {
+    opacity: 1;
+    border-left-color: #ff4400;
+    box-shadow: 0 0 18px rgba(255, 68, 0, 0.45);
+}
+
+.sound-toggle-label {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+@keyframes lowHpPulse {
+    0% { opacity: 0.68; }
+    50% { opacity: 1; }
+    100% { opacity: 0.68; }
+}
+
+#low-hp-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 18;
+    opacity: 0;
+    transition: opacity 0.18s linear;
+    contain: strict;
+    transform: translateZ(0);
+}
+
+#low-hp-vignette::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(210, 0, 0, 0.62) 100%);
+    animation: lowHpPulse 1.15s ease-in-out infinite;
+    will-change: opacity;
+}
+
 /* ==================== СКАНЛАЙНЫ ==================== */
 .scanlines {
     position: fixed;
@@ -1152,6 +1225,13 @@ h1 {
         top: 96px;
         right: 12px;
         width: 210px;
+    }
+
+    .sound-toggle-btn {
+        top: 86px;
+        left: 12px;
+        padding: 7px 10px;
+        font-size: 7.5px;
     }
 
     .weapon-row {

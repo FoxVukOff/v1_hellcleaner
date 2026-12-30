@@ -690,6 +690,8 @@
     const glowSpriteCache = new Map();
     let bgRadialGradPrelude = null;
     let bgRadialGradLimbo = null;
+    let floorPatternPrelude = null;
+    let floorPatternLimbo = null;
     let punchGrad = null;
     const hudCache = {
         pickedUp: null,
@@ -741,6 +743,90 @@
         ctx.globalAlpha = prevAlpha;
     }
 
+    function buildFloorPatterns() {
+        if (typeof ctx.createPattern !== 'function') return;
+        if (!floorPatternPrelude) {
+            const tile = document.createElement('canvas');
+            tile.width = 128;
+            tile.height = 128;
+            const tctx = tile.getContext('2d');
+            if (tctx && typeof tctx.fillRect === 'function') {
+                // Промышленный металлический пол Prelude (128x128 плитками 64x64)
+                tctx.fillStyle = 'rgba(18, 2, 2, 0.48)';
+                tctx.fillRect(0, 0, 128, 128);
+                for (let ty = 0; ty < 128; ty += 64) {
+                    for (let tx = 0; tx < 128; tx += 64) {
+                        const alt = ((tx + ty) / 64) % 2 === 0;
+                        // Плита и фаска
+                        tctx.fillStyle = alt ? 'rgba(42, 7, 6, 0.54)' : 'rgba(28, 4, 4, 0.54)';
+                        tctx.fillRect(tx + 2, ty + 2, 60, 60);
+                        tctx.fillStyle = 'rgba(255, 105, 45, 0.11)';
+                        tctx.fillRect(tx + 2, ty + 2, 60, 2);
+                        tctx.fillRect(tx + 2, ty + 2, 2, 60);
+                        tctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+                        tctx.fillRect(tx + 2, ty + 60, 60, 2);
+                        tctx.fillRect(tx + 60, ty + 2, 2, 60);
+                        // Декоративная решётка в чётных плитах
+                        if (alt) {
+                            tctx.fillStyle = 'rgba(8, 0, 0, 0.68)';
+                            for (let gy = 14; gy < 50; gy += 8) {
+                                tctx.fillRect(tx + 14, ty + gy, 36, 4);
+                            }
+                            tctx.fillStyle = 'rgba(255, 110, 40, 0.12)';
+                            tctx.fillRect(tx + 14, ty + 12, 36, 2);
+                        } else {
+                            // Потёртости и центральный шов
+                            tctx.fillStyle = 'rgba(115, 22, 14, 0.22)';
+                            tctx.fillRect(tx + 10, ty + 31, 44, 2);
+                        }
+                        // Угловые заклёпки
+                        tctx.fillStyle = 'rgba(255, 135, 65, 0.22)';
+                        tctx.fillRect(tx + 6, ty + 6, 3, 3);
+                        tctx.fillRect(tx + 55, ty + 6, 3, 3);
+                        tctx.fillRect(tx + 6, ty + 55, 3, 3);
+                        tctx.fillRect(tx + 55, ty + 55, 3, 3);
+                    }
+                }
+                floorPatternPrelude = ctx.createPattern(tile, 'repeat');
+            }
+        }
+        if (!floorPatternLimbo) {
+            const tile = document.createElement('canvas');
+            tile.width = 128;
+            tile.height = 128;
+            const tctx = tile.getContext('2d');
+            if (tctx && typeof tctx.fillRect === 'function') {
+                // Искусственные храмовые мраморно-изумрудные плиты Limbo
+                tctx.fillStyle = 'rgba(4, 18, 18, 0.44)';
+                tctx.fillRect(0, 0, 128, 128);
+                for (let ty = 0; ty < 128; ty += 64) {
+                    for (let tx = 0; tx < 128; tx += 64) {
+                        const alt = ((tx + ty) / 64) % 2 === 0;
+                        tctx.fillStyle = alt ? 'rgba(14, 52, 47, 0.56)' : 'rgba(8, 35, 37, 0.56)';
+                        tctx.fillRect(tx + 2, ty + 2, 60, 60);
+                        // Тонкая бирюзово-золотая окантовка
+                        tctx.fillStyle = 'rgba(95, 255, 195, 0.15)';
+                        tctx.fillRect(tx + 2, ty + 2, 60, 2);
+                        tctx.fillRect(tx + 2, ty + 2, 2, 60);
+                        tctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                        tctx.fillRect(tx + 2, ty + 60, 60, 2);
+                        tctx.fillRect(tx + 60, ty + 2, 2, 60);
+                        // Инкрустация храмового узора
+                        tctx.fillStyle = alt ? 'rgba(255, 220, 115, 0.13)' : 'rgba(85, 255, 187, 0.12)';
+                        tctx.fillRect(tx + 12, ty + 12, 40, 1);
+                        tctx.fillRect(tx + 12, ty + 51, 40, 1);
+                        tctx.fillRect(tx + 12, ty + 12, 1, 40);
+                        tctx.fillRect(tx + 51, ty + 12, 1, 40);
+                        // Центральный ромб/точка
+                        tctx.fillStyle = 'rgba(150, 255, 220, 0.24)';
+                        tctx.fillRect(tx + 30, ty + 30, 4, 4);
+                    }
+                }
+                floorPatternLimbo = ctx.createPattern(tile, 'repeat');
+            }
+        }
+    }
+
     function buildGradients() {
         if (WIDTH > 0 && HEIGHT > 0) {
             const maxDim = Math.max(WIDTH, HEIGHT);
@@ -759,6 +845,7 @@
             punchGrad.addColorStop(0.4, 'rgba(0, 170, 255, 0.42)');
             punchGrad.addColorStop(1, 'rgba(0, 50, 150, 0)');
         }
+        buildFloorPatterns();
     }
 
     function isBossWave(w) {
@@ -2777,44 +2864,379 @@
         }
     }
 
-    /* ==================== ОТРИСОВКА (100% ОРИГИНАЛЬНЫЙ ПИКСЕЛЬНЫЙ ВИЗУАЛ, КЭШИРОВАННОЕ СВЕЧЕНИЕ) ==================== */
-    function drawPedestal() {
-        drawGlow(pedestalX, pedestalY - 24, pickedUp ? 110 : 190, '#ffff00', pickedUp ? 0.32 : 0.58);
+    /* ==================== ОТРИСОВКА (УЛУЧШЕННЫЙ ПИКСЕЛЬНЫЙ ВИЗУАЛ И ТЕКСТУРЫ) ==================== */
+    function drawPedestal(now) {
+        const activeGlow = !pickedUp;
+        const pulse = activeGlow ? (0.75 + Math.sin(now / 260) * 0.25) : 0.25;
+        drawGlow(pedestalX, pedestalY - 26, activeGlow ? 215 : 105, '#ffaa22', activeGlow ? 0.52 * pulse : 0.22);
+        if (activeGlow) {
+            drawGlow(pedestalX, pedestalY - 84, 130, '#00eeff', 0.35 * pulse);
+        }
+
         ctx.save();
         ctx.translate(pedestalX, pedestalY);
-        ctx.fillStyle = '#663300';
-        ctx.fillRect(-45, 35, 90, 30);
-        ctx.fillStyle = '#aa5500';
-        ctx.fillRect(-22, -45, 44, 80);
-        ctx.fillStyle = '#ddaa00';
-        ctx.fillRect(-52, -62, 104, 22);
-        ctx.globalAlpha = 0.35;
-        ctx.fillStyle = '#ffff00';
-        ctx.fillRect(-58, -68, 116, 32);
-        ctx.globalAlpha = 1;
 
-        if (!pickedUp) {
-            drawGlow(0, -78, 95, '#ffff88', 0.72);
-            ctx.fillStyle = '#ffff00';
+        // 1. Напольная платформа с предупредительной полосой и болтами
+        ctx.fillStyle = '#18110e';
+        ctx.beginPath();
+        ctx.moveTo(-64, 42);
+        ctx.lineTo(64, 42);
+        ctx.lineTo(76, 58);
+        ctx.lineTo(64, 74);
+        ctx.lineTo(-64, 74);
+        ctx.lineTo(-76, 58);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = activeGlow ? '#aa6611' : '#4a2e1b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Жёлто-чёрная разметка по кромке площадки
+        ctx.fillStyle = activeGlow ? '#d89b14' : '#4f3a18';
+        for (let hx = -54; hx <= 42; hx += 18) {
+            ctx.fillRect(hx, 67, 10, 4);
+        }
+        // Тень основания и заклёпки
+        ctx.fillStyle = '#2d1c14';
+        ctx.fillRect(-52, 46, 104, 18);
+        ctx.fillStyle = '#5a3a28';
+        ctx.fillRect(-50, 46, 100, 3);
+        ctx.fillStyle = activeGlow ? '#ffcc55' : '#665544';
+        ctx.fillRect(-46, 50, 4, 4);
+        ctx.fillRect(42, 50, 4, 4);
+        ctx.fillRect(-46, 58, 4, 4);
+        ctx.fillRect(42, 58, 4, 4);
+
+        // 2. Нижний цоколь пьедестала (обсидиан + бронзовые грани)
+        ctx.fillStyle = '#1c120d';
+        ctx.fillRect(-42, 26, 84, 22);
+        ctx.fillStyle = '#4a2b19';
+        ctx.fillRect(-38, 28, 76, 18);
+        ctx.fillStyle = '#7c4b28';
+        ctx.fillRect(-38, 28, 14, 18);
+        ctx.fillStyle = '#24130c';
+        ctx.fillRect(22, 28, 16, 18);
+        ctx.fillStyle = activeGlow ? '#ffaa33' : '#553322';
+        ctx.fillRect(-38, 28, 76, 2);
+
+        // 3. Рифлёная колонна с энергоканалом посередине
+        ctx.fillStyle = '#191311';
+        ctx.fillRect(-26, -46, 52, 74);
+        ctx.fillStyle = '#3f2e25';
+        ctx.fillRect(-22, -44, 44, 70);
+        // Левый блик, правая тень
+        ctx.fillStyle = '#6f5242';
+        ctx.fillRect(-22, -44, 10, 70);
+        ctx.fillStyle = '#231712';
+        ctx.fillRect(10, -44, 12, 70);
+        // Горизонтальные рёбра жёсткости
+        ctx.fillStyle = '#160d09';
+        for (let ry = -34; ry <= 14; ry += 12) {
+            ctx.fillRect(-24, ry, 48, 3);
+        }
+        // Светящийся вертикальный канал энергии
+        ctx.fillStyle = '#0c0808';
+        ctx.fillRect(-5, -42, 10, 66);
+        if (activeGlow) {
+            ctx.fillStyle = `rgba(0, 238, 255, ${0.55 + Math.sin(now / 160) * 0.35})`;
+            ctx.fillRect(-2, -40, 4, 62);
+            ctx.fillStyle = '#ffff77';
+            ctx.fillRect(-2, -40 + ((now / 18) % 52), 4, 8);
+        } else {
+            ctx.fillStyle = '#29201d';
+            ctx.fillRect(-2, -40, 4, 62);
+        }
+
+        // 4. Верхняя алтарная плита и проектор
+        ctx.fillStyle = '#221510';
+        ctx.fillRect(-58, -68, 116, 24);
+        ctx.fillStyle = activeGlow ? '#996018' : '#3d2c20';
+        ctx.fillRect(-54, -65, 108, 18);
+        ctx.fillStyle = activeGlow ? '#e5ae30' : '#554132';
+        ctx.fillRect(-54, -65, 108, 4);
+        ctx.fillRect(-50, -61, 22, 14);
+        ctx.fillStyle = activeGlow ? '#59330c' : '#261a12';
+        ctx.fillRect(28, -61, 22, 14);
+        // Тонкая неоновая кромка и крепления
+        ctx.fillStyle = activeGlow ? '#ffff66' : '#554433';
+        ctx.fillRect(-44, -56, 88, 3);
+        ctx.fillStyle = activeGlow ? '#00ffff' : '#334444';
+        ctx.fillRect(-26, -72, 52, 4);
+
+        if (activeGlow) {
+            // Голографический луч витрины вверх
+            const beamAlpha = 0.16 + Math.sin(now / 210) * 0.05;
+            ctx.fillStyle = `rgba(0, 240, 255, ${beamAlpha})`;
             ctx.beginPath();
-            ctx.arc(0, -78, 24, 0, Math.PI * 2);
+            ctx.moveTo(-24, -72);
+            ctx.lineTo(24, -72);
+            ctx.lineTo(38, -124);
+            ctx.lineTo(-38, -124);
+            ctx.closePath();
             ctx.fill();
-            ctx.fillStyle = '#222222';
-            ctx.fillRect(-18, -90, 36, 9);
-            ctx.fillRect(12, -88, 12, 5);
+
+            const bob = Math.sin(now / 240) * 4;
+            const ringRot = now / 900;
+            drawGlow(0, -92 + bob, 86, '#ffff88', 0.65);
+
+            // Вращающееся пиксельное прицельное кольцо вокруг револьвера
+            ctx.save();
+            ctx.translate(0, -92 + bob);
+            ctx.rotate(ringRot);
+            ctx.strokeStyle = 'rgba(0, 255, 255, 0.72)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 7]);
+            ctx.beginPath();
+            ctx.arc(0, 0, 31, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+
+            // Детализированный пиксель-арт Piercer Револьвер V1
+            ctx.save();
+            ctx.translate(0, -92 + bob);
+            ctx.rotate(-0.08 + Math.sin(now / 420) * 0.04);
+
+            // Тёмный контур-подложка
+            ctx.fillStyle = '#09090c';
+            ctx.fillRect(-26, -15, 55, 16);
+            ctx.fillRect(-26, -3, 14, 19);
+
+            // Рукоятка (тёмное дерево + металлическая пятка)
+            ctx.save();
+            ctx.translate(-17, 6);
+            ctx.rotate(0.28);
+            ctx.fillStyle = '#5a2d14';
+            ctx.fillRect(-5, -6, 10, 17);
+            ctx.fillStyle = '#8b4b24';
+            ctx.fillRect(-4, -5, 4, 14);
+            ctx.fillStyle = '#d4aa3b';
+            ctx.fillRect(-5, 9, 10, 3);
+            ctx.restore();
+
+            // Спусковая скоба и курок
+            ctx.fillStyle = '#55606e';
+            ctx.fillRect(-10, 1, 11, 7);
+            ctx.fillStyle = '#12151c';
+            ctx.fillRect(-7, 2, 6, 4);
+            ctx.fillStyle = '#ffcc33';
+            ctx.fillRect(-5, 2, 2, 4);
+
+            // Рамка и рифлёный барабан
+            ctx.fillStyle = '#3c4654';
+            ctx.fillRect(-21, -11, 20, 13);
+            ctx.fillStyle = '#708094';
+            ctx.fillRect(-15, -13, 12, 13);
+            ctx.fillStyle = '#aeb9c7';
+            ctx.fillRect(-13, -12, 8, 3);
+            ctx.fillStyle = '#1c222b';
+            ctx.fillRect(-13, -7, 8, 2);
+            // Взведённый курок сзади
+            ctx.fillStyle = '#ffcc44';
+            ctx.fillRect(-24, -14, 5, 5);
+
+            // Тяжёлый ствол Piercer + светящийся энергостержень
+            ctx.fillStyle = '#2d3542';
+            ctx.fillRect(-1, -13, 29, 12);
+            ctx.fillStyle = '#8d9bae';
+            ctx.fillRect(-1, -13, 29, 4);
+            // Энергетический циановый сердечник в прорези ствола
+            ctx.fillStyle = '#00ffff';
+            ctx.fillRect(2, -7, 22, 3);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(5, -7, 10, 1);
+            // Мушка и дульный срез
+            ctx.fillStyle = '#ffff55';
+            ctx.fillRect(23, -16, 4, 3);
+            ctx.fillStyle = '#14171d';
+            ctx.fillRect(26, -12, 3, 9);
+
+            ctx.restore();
+        } else {
+            // Потухшие осколки голограммы после подбора
+            ctx.fillStyle = '#3a2216';
+            ctx.fillRect(-18, -74, 36, 3);
         }
         ctx.restore();
 
         if (!pickedUp) {
             ctx.save();
-            ctx.shadowBlur = 24;
-            ctx.shadowColor = '#ffff00';
-            ctx.fillStyle = '#ffff00';
-            ctx.font = 'bold 19px "Press Start 2P"';
             ctx.textAlign = 'center';
-            ctx.fillText('РЕВОЛЬВЕР V1', pedestalX, pedestalY - 125);
+            ctx.lineJoin = 'round';
+            ctx.font = 'bold 18px "Press Start 2P"';
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.92)';
+            ctx.strokeText('РЕВОЛЬВЕР V1', pedestalX, pedestalY - 144);
+            ctx.fillStyle = '#ffff44';
+            ctx.fillText('РЕВОЛЬВЕР V1', pedestalX, pedestalY - 144);
+
+            ctx.font = '9px "Press Start 2P"';
+            ctx.lineWidth = 4;
+            ctx.strokeText('[ ПОДОЙТИ ]', pedestalX, pedestalY - 124);
+            ctx.fillStyle = '#66ffff';
+            ctx.fillText('[ ПОДОЙТИ ]', pedestalX, pedestalY - 124);
             ctx.restore();
         }
+    }
+
+    function drawV1WeaponInHand() {
+        if (!pickedUp) return;
+        const w = currentWeapon;
+        if (w === 0) {
+            // Револьвер (жёлто-синий ствол)
+            ctx.fillStyle = '#12161e';
+            ctx.fillRect(16, -6, 32, 12);
+            ctx.fillStyle = '#6b7b8e';
+            ctx.fillRect(18, -5, 28, 9);
+            ctx.fillStyle = weapons[0].currentVariant === 1 ? '#ffff33' : '#00ffff';
+            ctx.fillRect(24, -2, 18, 4);
+            ctx.fillStyle = '#e5eef8';
+            ctx.fillRect(19, -5, 24, 2);
+        } else if (w === 1) {
+            // Дробовик (массивная двустволка с красным/жёлтым кожухом)
+            ctx.fillStyle = '#121418';
+            ctx.fillRect(14, -9, 36, 18);
+            ctx.fillStyle = '#681e18';
+            ctx.fillRect(15, -7, 16, 14);
+            ctx.fillStyle = '#5c6674';
+            ctx.fillRect(28, -7, 21, 6);
+            ctx.fillRect(28, 1, 21, 6);
+            ctx.fillStyle = weapons[1].currentVariant === 1 ? '#ff4444' : '#ffaa22';
+            ctx.fillRect(18, -4, 9, 8);
+        } else if (w === 2) {
+            // Гвоздомёт (барабан + радиаторы)
+            ctx.fillStyle = '#161414';
+            ctx.fillRect(14, -10, 38, 20);
+            ctx.fillStyle = '#8b4e1e';
+            ctx.fillRect(16, -8, 14, 16);
+            ctx.fillStyle = '#3c4552';
+            ctx.fillRect(29, -6, 22, 12);
+            ctx.fillStyle = '#ff9933';
+            ctx.fillRect(32, -4, 16, 2);
+            ctx.fillRect(32, 2, 16, 2);
+            ctx.fillStyle = '#00ffff';
+            ctx.fillRect(31, -1, 18, 2);
+        } else {
+            // Рельсотрон (длинные сияющие катушки)
+            ctx.fillStyle = '#0d1522';
+            ctx.fillRect(14, -9, 46, 18);
+            ctx.fillStyle = '#1c446e';
+            ctx.fillRect(16, -7, 42, 14);
+            ctx.fillStyle = '#00ffff';
+            ctx.fillRect(20, -6, 36, 3);
+            ctx.fillRect(20, 3, 36, 3);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(24, -2, 34, 4);
+        }
+    }
+
+    function drawV1(now) {
+        drawGlow(player.x, player.y, 82, '#00ffff', pickedUp ? 0.45 : 0.34);
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.rotate(player.angle);
+        const alphaBase = pickedUp ? 1 : 0.85;
+        ctx.globalAlpha = alphaBase;
+
+        // 1. Знаковые золотые крылья V1 (4-перьевой V-силуэт сзади)
+        const wingFlick = Math.sin(now / 150) * 1.4;
+        ctx.fillStyle = '#3a2200';
+        // Верхнее и нижнее крыло (внешний контур)
+        ctx.beginPath();
+        ctx.moveTo(-12, -14);
+        ctx.lineTo(-42, -36 - wingFlick);
+        ctx.lineTo(-26, -12);
+        ctx.lineTo(-44, -22 - wingFlick * 0.6);
+        ctx.lineTo(-20, -6);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-12, 14);
+        ctx.lineTo(-42, 36 + wingFlick);
+        ctx.lineTo(-26, 12);
+        ctx.lineTo(-44, 22 + wingFlick * 0.6);
+        ctx.lineTo(-20, 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Золотые перья крыльев
+        ctx.fillStyle = '#ffcc11';
+        ctx.beginPath();
+        ctx.moveTo(-14, -15);
+        ctx.lineTo(-39, -33 - wingFlick);
+        ctx.lineTo(-24, -14);
+        ctx.lineTo(-40, -21 - wingFlick * 0.6);
+        ctx.lineTo(-19, -8);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-14, 15);
+        ctx.lineTo(-39, 33 + wingFlick);
+        ctx.lineTo(-24, 14);
+        ctx.lineTo(-40, 21 + wingFlick * 0.6);
+        ctx.lineTo(-19, 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // 2. Тёмно-синий бронированный корпус и наплечники
+        ctx.fillStyle = '#071a30';
+        ctx.fillRect(-26, -24, 48, 48);
+        ctx.fillStyle = '#0055aa';
+        ctx.fillRect(-23, -21, 42, 42);
+        // Фаски и грудные пластины
+        ctx.fillStyle = '#0099ee';
+        ctx.fillRect(-20, -19, 36, 11);
+        ctx.fillRect(-20, 8, 36, 11);
+        ctx.fillStyle = '#66ddff';
+        ctx.fillRect(-18, -17, 26, 3);
+        ctx.fillRect(-18, 14, 26, 3);
+        // Вентиляция спины
+        ctx.fillStyle = '#0d2238';
+        ctx.fillRect(-19, -7, 14, 14);
+        ctx.fillStyle = '#00ffff';
+        ctx.fillRect(-16, -4, 3, 8);
+        ctx.fillRect(-11, -4, 3, 8);
+
+        // 3. Зелёный модуль Feedbacker / Whiplash на левом плече
+        ctx.fillStyle = '#093012';
+        ctx.fillRect(-10, -30, 18, 12);
+        ctx.fillStyle = '#18aa33';
+        ctx.fillRect(-8, -28, 14, 8);
+        ctx.fillStyle = '#66ff77';
+        ctx.fillRect(-6, -27, 8, 3);
+
+        // 4. Оружие в руке (или пустой захват до подбора)
+        if (pickedUp) {
+            drawV1WeaponInHand();
+        } else {
+            ctx.fillStyle = '#183044';
+            ctx.fillRect(14, -6, 16, 12);
+        }
+
+        // 5. Голова-камера V1 с золотым/белым оптическим объективом
+        ctx.fillStyle = '#0b1420';
+        ctx.beginPath();
+        ctx.arc(8, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0077cc';
+        ctx.fillRect(-4, -12, 20, 24);
+        ctx.fillStyle = '#00bbff';
+        ctx.fillRect(-2, -10, 14, 6);
+        // Объектив-глаз
+        ctx.fillStyle = '#111111';
+        ctx.beginPath();
+        ctx.arc(15, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffdd22';
+        ctx.beginPath();
+        ctx.arc(16, 0, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(16, -3, 3, 3);
+
+        ctx.restore();
     }
 
     function draw() {
@@ -2827,7 +3249,7 @@
             screenShake *= 0.83;
         }
 
-        let baseColor = pickedUp ? '#140000' : '#050000';
+        let baseColor = pickedUp ? '#140000' : '#080101';
         if (pickedUp) {
             const pulse = Math.sin(now / 1500) * 10 + 22;
             const r = Math.floor(pulse * (1 - themeBlend) + pulse * 0.24 * themeBlend);
@@ -2837,6 +3259,19 @@
         }
         ctx.fillStyle = baseColor;
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        // Кэшированная текстура пола арены (Prelude металл -> Limbo храмовые плиты)
+        if (floorPatternPrelude && themeBlend < 0.998) {
+            ctx.globalAlpha = (pickedUp ? 0.92 : 0.42) * (1 - themeBlend);
+            ctx.fillStyle = floorPatternPrelude;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        }
+        if (floorPatternLimbo && themeBlend > 0.002) {
+            ctx.globalAlpha = (pickedUp ? 0.94 : 0.42) * themeBlend;
+            ctx.fillStyle = floorPatternLimbo;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        }
+        ctx.globalAlpha = 1;
 
         if (pickedUp) {
             if (bgRadialGradPrelude && themeBlend < 0.998) {
@@ -2850,9 +3285,15 @@
                 ctx.fillRect(0, 0, WIDTH, HEIGHT);
             }
             ctx.globalAlpha = 1;
+        } else {
+            // Затемнённый зал пробуждения ДО подбора револьвера (свет остаётся на стенде и V1!)
+            ctx.globalAlpha = 0.64;
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+            ctx.globalAlpha = 1;
         }
 
-        drawPedestal();
+        drawPedestal(now);
 
         if (pickedUp) {
             for (const ind of spawnIndicators) {
@@ -2861,50 +3302,25 @@
                 ctx.globalAlpha = progress * 0.9;
                 drawGlow(ind.x, ind.y, 78, '#ff2200', 0.68);
                 ctx.strokeStyle = '#ff4400';
-                ctx.lineWidth = 10 * progress;
+                ctx.lineWidth = 8 * progress;
                 ctx.beginPath();
                 ctx.arc(ind.x, ind.y, pulse, 0, Math.PI * 2);
                 ctx.stroke();
-                drawGlow(ind.x, ind.y, 38, '#ffff00', 0.55);
-                ctx.fillStyle = '#ff0000';
+                ctx.strokeStyle = '#ffff55';
+                ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.arc(ind.x, ind.y, 15, 0, Math.PI * 2);
+                ctx.arc(ind.x, ind.y, pulse * 0.6, 0, Math.PI * 2);
+                ctx.stroke();
+                drawGlow(ind.x, ind.y, 38, '#ffff00', 0.55);
+                ctx.fillStyle = '#ff1100';
+                ctx.beginPath();
+                ctx.arc(ind.x, ind.y, 13, 0, Math.PI * 2);
                 ctx.fill();
             }
             ctx.globalAlpha = 1;
         }
 
-        // V1 (с кэшированным свечением)
-        drawGlow(player.x, player.y, 76, '#00ffff', pickedUp ? 0.45 : 0.25);
-        ctx.save();
-        ctx.translate(player.x, player.y);
-        ctx.rotate(player.angle);
-        ctx.globalAlpha = pickedUp ? 0.45 : 0.22;
-        ctx.fillStyle = '#00aaff';
-        ctx.fillRect(-33, -24, 66, 48);
-        ctx.globalAlpha = pickedUp ? 1 : 0.55;
-        ctx.fillStyle = '#00aaff';
-        ctx.fillRect(-28, -20, 56, 40);
-        ctx.fillStyle = '#ff4400';
-        ctx.beginPath();
-        ctx.arc(20, 0, 20, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#222222';
-        ctx.fillRect(18, -7, 38, 14);
-        ctx.fillStyle = '#111111';
-        ctx.fillRect(-33, -27, 16, 12);
-        ctx.fillRect(-33, 15, 16, 12);
-        ctx.strokeStyle = '#00ffff';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(-25, -14);
-        ctx.lineTo(15, -14);
-        ctx.moveTo(-25, 14);
-        ctx.lineTo(15, 14);
-        ctx.stroke();
-        ctx.fillStyle = '#115511';
-        ctx.fillRect(-10, -32, 18, 14);
-        ctx.restore();
+        drawV1(now);
 
         // Хлыст
         if (pickedUp && hook.active) {
@@ -2931,23 +3347,34 @@
             ctx.lineTo(-5, 0);
             ctx.lineTo(-12, -14);
             ctx.fill();
+            ctx.fillStyle = '#ccffcc';
+            ctx.fillRect(-4, -3, 14, 6);
             ctx.restore();
         }
 
-        // Капли крови (батчами, без shadowBlur на каждую каплю)
+        // Капли и лужицы крови (пиксельные пятна с объёмом)
         if (bloodDrops.length > 0) {
-            ctx.fillStyle = '#cc0000';
             for (const b of bloodDrops) {
                 if (b.onFloor) {
-                    drawGlow(b.x, b.y, b.size * 2.4, '#ff1111', 0.2);
+                    drawGlow(b.x, b.y, b.size * 2.2, '#ff1111', 0.16);
+                    ctx.fillStyle = '#6e0000';
                     ctx.beginPath();
-                    ctx.ellipse(b.x, b.y, b.size * 1.6, b.size * 0.72, 0, 0, Math.PI * 2);
+                    ctx.ellipse(b.x, b.y, b.size * 1.75, b.size * 0.85, 0, 0, Math.PI * 2);
                     ctx.fill();
+                    ctx.fillStyle = '#cc0808';
+                    ctx.beginPath();
+                    ctx.ellipse(b.x - b.size * 0.18, b.y - b.size * 0.1, b.size * 1.2, b.size * 0.52, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ff3322';
+                    ctx.fillRect(b.x - b.size * 0.4, b.y - b.size * 0.25, Math.max(2, b.size * 0.45), 2);
                 } else {
-                    drawGlow(b.x, b.y, b.size * 3.1, '#ff1111', 0.38);
+                    drawGlow(b.x, b.y, b.size * 3.1, '#ff1111', 0.36);
+                    ctx.fillStyle = '#cc0000';
                     ctx.beginPath();
                     ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
                     ctx.fill();
+                    ctx.fillStyle = '#ff5544';
+                    ctx.fillRect(b.x - b.size * 0.35, b.y - b.size * 0.35, Math.max(2, b.size * 0.45), Math.max(2, b.size * 0.45));
                 }
             }
         }
@@ -3055,115 +3482,224 @@
 
                 if (e.type === 'boss' && e.bossKind === 'cerberus') {
                     const r = e.radius;
-                    // Каменный страж Cerberus (TEST)
-                    ctx.fillStyle = '#2d2825';
-                    ctx.fillRect(-r * 0.86, -r * 0.96, r * 1.65, r * 1.92);
-                    ctx.fillStyle = e.buffed ? '#6e342d' : '#58524c';
-                    ctx.fillRect(-r * 0.76, -r * 0.84, r * 1.46, r * 1.68);
-                    // Плечи / шлем
-                    ctx.fillStyle = '#8b8278';
-                    ctx.fillRect(-r * 0.66, -r * 0.8, r * 0.55, r * 0.3);
-                    ctx.fillRect(-r * 0.66, r * 0.5, r * 0.55, r * 0.3);
-                    // Яблоко-сфера в руке
-                    ctx.fillStyle = e.state === 'throw_windup' ? '#ffff77' : '#ffaa22';
+                    // Каменный страж Cerberus (скульптурный камень + трещины + Яблоко)
+                    ctx.fillStyle = '#1e1916';
+                    ctx.fillRect(-r * 0.9, -r, r * 1.72, r * 2);
+                    ctx.fillStyle = e.buffed ? '#68241d' : '#575049';
+                    ctx.fillRect(-r * 0.8, -r * 0.9, r * 1.52, r * 1.8);
+                    // Световые грани камня
+                    ctx.fillStyle = e.buffed ? '#8e382e' : '#7a7167';
+                    ctx.fillRect(-r * 0.76, -r * 0.86, r * 0.95, r * 0.3);
+                    ctx.fillRect(-r * 0.76, -r * 0.86, r * 0.24, r * 1.3);
+                    // Массивные наплечники статуи
+                    ctx.fillStyle = e.buffed ? '#993e30' : '#8c8379';
+                    ctx.fillRect(-r * 0.68, -r * 0.84, r * 0.62, r * 0.34);
+                    ctx.fillRect(-r * 0.68, r * 0.5, r * 0.62, r * 0.34);
+                    // Трещины ярости на груди
+                    ctx.strokeStyle = e.buffed ? '#ff4411' : '#2a221d';
+                    ctx.lineWidth = e.buffed ? 3.5 : 2.5;
                     ctx.beginPath();
-                    ctx.arc(r * 0.72, r * 0.38, r * 0.28, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.moveTo(-r * 0.38, -r * 0.45);
+                    ctx.lineTo(-r * 0.12, -r * 0.1);
+                    ctx.lineTo(-r * 0.32, r * 0.36);
+                    ctx.moveTo(r * 0.02, -r * 0.6);
+                    ctx.lineTo(r * 0.14, r * 0.45);
+                    ctx.stroke();
+                    // Шлем / корона головы
+                    ctx.fillStyle = '#332b26';
+                    ctx.fillRect(-r * 0.2, -r * 0.46, r * 0.62, r * 0.92);
+                    ctx.fillStyle = e.buffed ? '#8b3228' : '#70675e';
+                    ctx.fillRect(-r * 0.14, -r * 0.4, r * 0.5, r * 0.8);
                     // Пылающие глаза
                     ctx.fillStyle = eyeColor;
-                    ctx.fillRect(r * 0.14, -r * 0.32, r * 0.26, r * 0.18);
-                    ctx.fillRect(r * 0.14, r * 0.14, r * 0.26, r * 0.18);
+                    ctx.fillRect(r * 0.1, -r * 0.3, r * 0.24, r * 0.17);
+                    ctx.fillRect(r * 0.1, r * 0.13, r * 0.24, r * 0.17);
+                    // Яблоко-сфера в правой руке
+                    ctx.fillStyle = '#aa4400';
+                    ctx.beginPath();
+                    ctx.arc(r * 0.72, r * 0.42, r * 0.31, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = e.state === 'throw_windup' ? '#ffff99' : '#ffaa22';
+                    ctx.beginPath();
+                    ctx.arc(r * 0.72, r * 0.42, r * 0.24, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(r * 0.66, r * 0.34, 6, 6);
                 } else if (e.type === 'boss') {
                     const r = e.radius;
-                    // Каменная голова Malicious Face
-                    ctx.fillStyle = '#3b302a';
-                    ctx.fillRect(-r * 0.92, -r * 0.92, r * 1.84, r * 1.84);
+                    // Монолитная каменная голова Malicious Face
+                    ctx.fillStyle = '#241c18';
+                    ctx.fillRect(-r * 0.96, -r * 0.96, r * 1.92, r * 1.92);
+                    ctx.fillStyle = '#3d302a';
+                    ctx.fillRect(-r * 0.88, -r * 0.88, r * 1.76, r * 1.76);
                     ctx.fillStyle = bodyColor;
-                    ctx.fillRect(-r * 0.82, -r * 0.82, r * 1.64, r * 1.64);
-                    // Светлая грань камня
-                    ctx.fillStyle = '#927e70';
-                    ctx.fillRect(-r * 0.78, -r * 0.78, r * 0.9, r * 0.24);
-                    ctx.fillRect(-r * 0.78, -r * 0.78, r * 0.22, r * 1.1);
-                    // Трещины
-                    ctx.strokeStyle = '#251a15';
-                    ctx.lineWidth = 4;
+                    ctx.fillRect(-r * 0.78, -r * 0.78, r * 1.56, r * 1.56);
+                    // Светлые скошенные грани камня
+                    ctx.fillStyle = e.buffed ? '#b55644' : '#968274';
+                    ctx.fillRect(-r * 0.78, -r * 0.78, r * 1.15, r * 0.22);
+                    ctx.fillRect(-r * 0.78, -r * 0.78, r * 0.22, r * 1.15);
+                    ctx.fillStyle = '#2c201b';
+                    ctx.fillRect(r * 0.56, -r * 0.68, r * 0.22, r * 1.46);
+                    // Магматические трещины в камне
+                    ctx.strokeStyle = e.buffed || e.beamChargeEnd > 0 ? '#ff5511' : '#251a15';
+                    ctx.lineWidth = e.buffed || e.beamChargeEnd > 0 ? 4.5 : 3.5;
                     ctx.beginPath();
-                    ctx.moveTo(-r * 0.35, -r * 0.75);
-                    ctx.lineTo(-r * 0.1, -r * 0.2);
-                    ctx.lineTo(-r * 0.45, r * 0.35);
-                    ctx.moveTo(r * 0.25, -r * 0.7);
-                    ctx.lineTo(r * 0.1, r * 0.15);
-                    ctx.lineTo(r * 0.48, r * 0.62);
+                    ctx.moveTo(-r * 0.4, -r * 0.76);
+                    ctx.lineTo(-r * 0.14, -r * 0.22);
+                    ctx.lineTo(-r * 0.48, r * 0.38);
+                    ctx.moveTo(r * 0.24, -r * 0.74);
+                    ctx.lineTo(r * 0.08, r * 0.16);
+                    ctx.lineTo(r * 0.46, r * 0.62);
                     ctx.stroke();
-                    // Пылающие глаза и рот-пушка
+                    // Углублённые надбровья, пылающие глаза и пушка-рот
+                    ctx.fillStyle = '#1c120e';
+                    ctx.fillRect(r * 0.06, -r * 0.55, r * 0.42, r * 0.36);
+                    ctx.fillRect(r * 0.06, r * 0.19, r * 0.42, r * 0.36);
                     ctx.fillStyle = eyeColor;
-                    ctx.fillRect(r * 0.12, -r * 0.48, r * 0.34, r * 0.26);
-                    ctx.fillRect(r * 0.12, r * 0.22, r * 0.34, r * 0.26);
-                    ctx.fillStyle = e.beamChargeEnd > 0 ? '#ffff88' : '#220a05';
-                    ctx.fillRect(r * 0.42, -r * 0.16, r * 0.38, r * 0.32);
+                    ctx.fillRect(r * 0.12, -r * 0.47, r * 0.32, r * 0.22);
+                    ctx.fillRect(r * 0.12, r * 0.25, r * 0.32, r * 0.22);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(r * 0.26, -r * 0.43, 6, 6);
+                    ctx.fillRect(r * 0.26, r * 0.29, 6, 6);
+                    // Рот-пушка
+                    ctx.fillStyle = '#150805';
+                    ctx.fillRect(r * 0.36, -r * 0.2, r * 0.46, r * 0.4);
+                    ctx.fillStyle = e.beamChargeEnd > 0 ? '#ffff99' : (e.buffed ? '#ff4411' : '#3d140a');
+                    ctx.fillRect(r * 0.44, -r * 0.12, r * 0.34, r * 0.24);
                 } else if (e.type === 'drone') {
                     const r = e.radius;
-                    // Крылья / стабилизаторы дрона
-                    ctx.fillStyle = '#193535';
-                    ctx.fillRect(-r * 0.55, -r * 1.15, r * 0.8, r * 0.36);
-                    ctx.fillRect(-r * 0.55, r * 0.79, r * 0.8, r * 0.36);
-                    // Ромб-корпус
+                    // Боковые двигатели дрона + реактивное свечение
+                    ctx.fillStyle = '#0e2224';
+                    ctx.fillRect(-r * 0.62, -r * 1.24, r * 0.96, r * 0.44);
+                    ctx.fillRect(-r * 0.62, r * 0.8, r * 0.96, r * 0.44);
+                    ctx.fillStyle = '#225555';
+                    ctx.fillRect(-r * 0.5, -r * 1.16, r * 0.72, r * 0.28);
+                    ctx.fillRect(-r * 0.5, r * 0.88, r * 0.72, r * 0.28);
+                    ctx.fillStyle = e.kamikaze ? '#ff5500' : '#33ffcc';
+                    ctx.fillRect(-r * 0.68, -r * 1.1, 6, 5);
+                    ctx.fillRect(-r * 0.68, r * 0.94, 6, 5);
+                    // Бронированный ромб-корпус с фаской
+                    ctx.fillStyle = '#0c2426';
+                    ctx.beginPath();
+                    ctx.moveTo(r * 1.14, 0);
+                    ctx.lineTo(0, r * 0.9);
+                    ctx.lineTo(-r * 1.04, 0);
+                    ctx.lineTo(0, -r * 0.9);
+                    ctx.closePath();
+                    ctx.fill();
                     ctx.fillStyle = bodyColor;
                     ctx.beginPath();
-                    ctx.moveTo(r * 1.05, 0);
-                    ctx.lineTo(0, r * 0.82);
-                    ctx.lineTo(-r * 0.95, 0);
-                    ctx.lineTo(0, -r * 0.82);
+                    ctx.moveTo(r * 1.02, 0);
+                    ctx.lineTo(0, r * 0.78);
+                    ctx.lineTo(-r * 0.92, 0);
+                    ctx.lineTo(0, -r * 0.78);
                     ctx.closePath();
                     ctx.fill();
                     ctx.strokeStyle = e.kamikaze ? '#ffff55' : '#66ffee';
-                    ctx.lineWidth = 3;
+                    ctx.lineWidth = 2.5;
                     ctx.stroke();
-                    // Глаз-линза
+                    // Швы брони
+                    ctx.strokeStyle = 'rgba(0, 20, 22, 0.75)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-r * 0.6, 0);
+                    ctx.lineTo(0, 0);
+                    ctx.stroke();
+                    // Линза глаза
+                    ctx.fillStyle = '#11161c';
+                    ctx.beginPath();
+                    ctx.arc(r * 0.28, 0, r * 0.4, 0, Math.PI * 2);
+                    ctx.fill();
                     ctx.fillStyle = eyeColor;
                     ctx.beginPath();
-                    ctx.arc(r * 0.26, 0, r * 0.32, 0, Math.PI * 2);
+                    ctx.arc(r * 0.28, 0, r * 0.3, 0, Math.PI * 2);
                     ctx.fill();
                     ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(r * 0.3, -3, 5, 5);
+                    ctx.fillRect(r * 0.32, -3, 5, 5);
                 } else if (e.type === 'schism') {
+                    const r = e.radius;
+                    // Сросшийся двухголовый силуэт Schism (+X вперёд)
+                    ctx.fillStyle = '#38003e';
+                    ctx.beginPath();
+                    ctx.arc(-r * 0.1, -r * 0.45, r * 0.74, 0, Math.PI * 2);
+                    ctx.arc(-r * 0.1, r * 0.45, r * 0.74, 0, Math.PI * 2);
+                    ctx.arc(-r * 0.35, 0, r * 0.88, 0, Math.PI * 2);
+                    ctx.fill();
                     ctx.fillStyle = bodyColor;
                     ctx.beginPath();
-                    ctx.arc(-e.radius * 0.45, -e.radius * 0.2, e.radius * 0.7, 0, Math.PI * 2);
-                    ctx.arc(e.radius * 0.45, -e.radius * 0.2, e.radius * 0.7, 0, Math.PI * 2);
-                    ctx.arc(0, e.radius * 0.2, e.radius * 0.9, 0, Math.PI * 2);
+                    ctx.arc(-r * 0.1, -r * 0.42, r * 0.62, 0, Math.PI * 2);
+                    ctx.arc(-r * 0.1, r * 0.42, r * 0.62, 0, Math.PI * 2);
+                    ctx.arc(-r * 0.32, 0, r * 0.76, 0, Math.PI * 2);
                     ctx.fill();
-
+                    // Костяные щитки на плечах и швы плоти
+                    ctx.fillStyle = '#c899c8';
+                    ctx.fillRect(-r * 0.65, -r * 0.8, 9, 12);
+                    ctx.fillRect(-r * 0.65, r * 0.48, 9, 12);
+                    ctx.fillStyle = '#3a003a';
+                    ctx.fillRect(-r * 0.6, -2.5, r * 1.1, 5);
+                    // Пульсирующая пушка на правом плече (+X вперёд)
+                    ctx.fillStyle = '#220028';
+                    ctx.fillRect(r * 0.12, r * 0.44, r * 0.88, 12);
+                    ctx.fillStyle = '#ff66ff';
+                    ctx.fillRect(r * 0.38, r * 0.47, r * 0.56, 6);
+                    // Четыре глаза, смотрящих вперёд (+X)
                     ctx.fillStyle = eyeColor;
-                    ctx.fillRect(-e.radius * 0.7, -e.radius * 0.35, 6, 6);
-                    ctx.fillRect(-e.radius * 0.25, -e.radius * 0.35, 6, 6);
-                    ctx.fillRect(e.radius * 0.25, -e.radius * 0.35, 6, 6);
-                    ctx.fillRect(e.radius * 0.7, -e.radius * 0.35, 6, 6);
-
-                    ctx.fillStyle = '#222222';
-                    ctx.fillRect(-e.radius * 0.6, -e.radius * 0.7, 10, 10);
-                    ctx.fillRect(e.radius * 0.3, -e.radius * 0.7, 10, 10);
+                    ctx.fillRect(r * 0.18, -r * 0.64, 6, 6);
+                    ctx.fillRect(r * 0.24, -r * 0.28, 6, 6);
+                    ctx.fillRect(r * 0.24, r * 0.18, 6, 6);
+                    ctx.fillRect(r * 0.18, r * 0.54, 6, 6);
                 } else {
+                    // Filth и Stray (+X вперёд: плечи/рога сзади и по бокам, глаза симметричны по Y)
+                    const r = e.radius;
+                    ctx.fillStyle = e.type === 'stray' ? '#1c0638' : '#4a0600';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r + 3, 0, Math.PI * 2);
+                    ctx.fill();
                     ctx.fillStyle = bodyColor;
                     ctx.beginPath();
-                    ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
                     ctx.fill();
-                    ctx.fillStyle = e.buffed ? '#ffcc22' : '#ffdd00';
+
+                    // Симметричные плечевые рога / костяные гребни (вверх/вниз и назад)
+                    ctx.fillStyle = e.type === 'stray' ? '#7b44b8' : (e.buffed ? '#ffcc22' : '#d6a428');
                     ctx.beginPath();
-                    ctx.moveTo(-e.radius * 0.7, -e.radius * 0.6);
-                    ctx.lineTo(-e.radius * 1.35, -e.radius * 1.45);
-                    ctx.lineTo(-e.radius * 0.4, -e.radius * 0.9);
-                    ctx.moveTo(e.radius * 0.7, -e.radius * 0.6);
-                    ctx.lineTo(e.radius * 1.35, -e.radius * 1.45);
-                    ctx.lineTo(e.radius * 0.4, -e.radius * 0.9);
+                    ctx.moveTo(-r * 0.35, -r * 0.72);
+                    ctx.lineTo(-r * 1.15, -r * 1.18);
+                    ctx.lineTo(-r * 0.78, -r * 0.4);
+                    ctx.moveTo(-r * 0.35, r * 0.72);
+                    ctx.lineTo(-r * 1.15, r * 1.18);
+                    ctx.lineTo(-r * 0.78, r * 0.4);
                     ctx.fill();
-                    ctx.fillStyle = eyeColor;
-                    ctx.fillRect(-e.radius * 0.48, -9, 8, 8);
-                    ctx.fillRect(e.radius * 0.32, -9, 8, 8);
+
+                    // Полосы рёбер на спине/груди (поперечные по Y)
+                    ctx.fillStyle = e.type === 'stray' ? '#8c55cc' : '#dd3b1a';
+                    ctx.fillRect(-r * 0.52, -r * 0.5, 4, r);
+                    ctx.fillRect(-r * 0.22, -r * 0.42, 4, r * 0.84);
+
                     if (e.type === 'stray') {
-                        ctx.fillStyle = e.buffed ? '#ff77dd' : '#00bbff';
-                        ctx.fillRect(e.radius * 0.55, -8, 26, 15);
+                        // Вытянутая вперёд рука Stray со сферой энергии
+                        ctx.fillStyle = '#320d66';
+                        ctx.fillRect(r * 0.42, r * 0.18, 20, 11);
+                        ctx.fillStyle = e.buffed ? '#ff44aa' : '#00ddff';
+                        ctx.beginPath();
+                        ctx.arc(r * 1.05, r * 0.35, 7, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(r * 0.98, r * 0.28, 4, 4);
+                    } else {
+                        // Зубастая безчелюстная пасть Filth строго спереди (+X)
+                        ctx.fillStyle = '#240000';
+                        ctx.fillRect(r * 0.48, -r * 0.34, r * 0.48, r * 0.68);
+                        ctx.fillStyle = '#f2e4c4';
+                        ctx.fillRect(r * 0.78, -r * 0.28, 6, 4);
+                        ctx.fillRect(r * 0.82, -2, 6, 4);
+                        ctx.fillRect(r * 0.78, r * 0.28 - 4, 6, 4);
                     }
+
+                    // Два глаза симметрично по бокам головы (смотрят в +X)
+                    ctx.fillStyle = eyeColor;
+                    ctx.fillRect(r * 0.16, -r * 0.48, 7, 7);
+                    ctx.fillRect(r * 0.16, r * 0.48 - 7, 7, 7);
                 }
 
                 if (e.buffed) {
@@ -3172,9 +3708,9 @@
                         ctx.lineWidth = 5;
                         ctx.strokeRect(-e.radius * 0.98, -e.radius * 0.98, e.radius * 1.96, e.radius * 1.96);
                     } else {
-                        ctx.globalAlpha = 0.5;
+                        ctx.globalAlpha = 0.65;
                         ctx.fillStyle = '#ffff00';
-                        ctx.fillRect(-e.radius * 0.65, -e.radius * 0.75, e.radius * 1.3, 7);
+                        ctx.fillRect(-e.radius * 0.65, -e.radius * 0.82, e.radius * 1.3, 6);
                         ctx.globalAlpha = 1;
                     }
                 }
@@ -3217,46 +3753,66 @@
                 ctx.globalAlpha = 1;
             }
 
-            // Пули игрока
+            // Пули игрока (с трассером и ядром)
             for (const b of bullets) {
-                drawGlow(b.x, b.y, b.piercing ? b.size * 5.2 : b.size * 3.1, b.color, 0.5);
+                drawGlow(b.x, b.y, b.piercing ? b.size * 5.2 : b.size * 3.1, b.color, 0.52);
+                const ang = Math.atan2(b.vy, b.vx);
+                ctx.save();
+                ctx.translate(b.x, b.y);
+                ctx.rotate(ang);
                 if (b.piercing) {
-                    ctx.save();
-                    ctx.translate(b.x, b.y);
-                    ctx.rotate(Math.atan2(b.vy, b.vx));
                     ctx.fillStyle = b.color;
-                    ctx.fillRect(-45, -b.size, 90, b.size * 2);
+                    ctx.fillRect(-48, -b.size, 96, b.size * 2);
                     ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(-35, -b.size / 2, 70, b.size);
-                    ctx.restore();
+                    ctx.fillRect(-38, -b.size * 0.48, 78, b.size * 0.96);
                 } else {
                     ctx.fillStyle = b.color;
+                    ctx.fillRect(-b.size * 2.1, -b.size * 0.55, b.size * 2.6, b.size * 1.1);
                     ctx.beginPath();
-                    ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+                    ctx.arc(0, 0, b.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(b.size * 0.25, 0, b.size * 0.45, 0, Math.PI * 2);
                     ctx.fill();
                 }
+                ctx.restore();
             }
 
-            // Пули врагов
+            // Адские сферы врагов (контрастная кайма + раскалённое ядро)
             for (const b of enemyBullets) {
-                drawGlow(b.x, b.y, b.size * 3.1, b.color, 0.55);
+                drawGlow(b.x, b.y, b.size * 3.2, b.color, 0.55);
+                ctx.fillStyle = '#180008';
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.size + 2, 0, Math.PI * 2);
+                ctx.fill();
                 ctx.fillStyle = b.color;
                 ctx.beginPath();
                 ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
                 ctx.fill();
+                ctx.fillStyle = '#ffffcc';
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.size * 0.48, 0, Math.PI * 2);
+                ctx.fill();
             }
 
-            // Монеты
+            // Монеты Marksman (гранёный золотой жетон с бликом)
             const coinAngle = now / 50;
             for (const c of coins) {
-                drawGlow(c.x, c.y, c.size * 3, '#ffffaa', 0.52);
+                drawGlow(c.x, c.y, c.size * 3.2, '#ffffaa', 0.55);
                 ctx.save();
                 ctx.translate(c.x, c.y);
                 ctx.rotate(coinAngle);
-                ctx.fillStyle = '#ffff55';
+                ctx.fillStyle = '#885500';
                 ctx.beginPath();
-                ctx.ellipse(0, 0, c.size, c.size * 0.4, 0, 0, Math.PI * 2);
+                ctx.ellipse(0, 0, c.size + 2, c.size * 0.48 + 1, 0, 0, Math.PI * 2);
                 ctx.fill();
+                ctx.fillStyle = '#ffdd33';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, c.size, c.size * 0.42, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-c.size * 0.45, -1.5, c.size * 0.9, 3);
                 ctx.restore();
             }
         }
@@ -3269,19 +3825,28 @@
         }
         ctx.globalAlpha = 1;
 
-        // Паверапы
+        // Паверапы (аптечка-сфера со знаком креста/сердца и рамкой)
         if (pickedUp) {
             for (const p of powerups) {
-                const pulse = Math.sin(now / 75) * 5 + 17;
-                drawGlow(p.x, p.y, 58, '#00ff88', 0.58);
-                ctx.fillStyle = '#00ff88';
+                const pulse = Math.sin(now / 75) * 4 + 17;
+                drawGlow(p.x, p.y, 62, '#00ff88', 0.58);
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.fillStyle = '#063320';
                 ctx.beginPath();
-                ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+                ctx.arc(0, 0, pulse + 3, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.fillStyle = '#ffff00';
-                ctx.font = 'bold 23px "Press Start 2P"';
-                ctx.textAlign = 'center';
-                ctx.fillText('♥', p.x, p.y + 9);
+                ctx.fillStyle = '#00ee77';
+                ctx.beginPath();
+                ctx.arc(0, 0, pulse, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#aaffcc';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.fillStyle = '#ffff44';
+                ctx.fillRect(-3, -9, 6, 18);
+                ctx.fillRect(-9, -3, 18, 6);
+                ctx.restore();
             }
         }
 
@@ -3301,13 +3866,6 @@
                 ctx.fillStyle = ft.color;
                 ctx.fillText(ft.text, ft.x, ft.y);
             }
-            ctx.globalAlpha = 1;
-        }
-
-        if (!pickedUp) {
-            ctx.globalAlpha = 0.72;
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(0, 0, WIDTH, HEIGHT);
             ctx.globalAlpha = 1;
         }
         ctx.restore();

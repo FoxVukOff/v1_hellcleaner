@@ -46,13 +46,11 @@ canvas {
     border-right: 1px solid rgba(255, 68, 0, 0.45);
     box-shadow: 0 0 36px rgba(255, 0, 0, 0.75), inset 0 0 18px rgba(255, 68, 0, 0.65);
     transform: skewX(-10deg);
-    will-change: transform;
     backface-visibility: hidden;
 }
 
 .unskew {
-    transform: skewX(10deg) translateZ(0);
-    will-change: transform;
+    transform: skewX(10deg);
     backface-visibility: hidden;
 }
 
@@ -436,14 +434,16 @@ button:focus-visible {
 }
 
 @keyframes hellpulse {
-    0% { text-shadow: 0 0 18px #ff0000, 0 0 36px #ff4400; }
-    50% { text-shadow: 0 0 36px #ff8800, 0 0 70px #ffff00; }
-    100% { text-shadow: 0 0 18px #ff0000, 0 0 36px #ff4400; }
+    0% { opacity: 0.88; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.015); }
+    100% { opacity: 0.88; transform: scale(1); }
 }
 
 h1 {
     margin: 0;
-    animation: hellpulse 1.5s infinite;
+    text-shadow: 0 0 22px #ff4400, 0 0 46px #ff0000, 0 0 64px rgba(255, 200, 0, 0.55);
+    animation: hellpulse 1.5s ease-in-out infinite;
+    will-change: opacity, transform;
 }
 
 /* ==================== СКАНЛАЙНЫ ==================== */
@@ -459,6 +459,8 @@ h1 {
     );
     pointer-events: none;
     z-index: 20;
+    contain: strict;
+    transform: translateZ(0);
 }
 
 /* ==================== ИНТРО ==================== */
@@ -623,6 +625,8 @@ h1 {
     border-bottom: 2px solid #ff4400;
     border-right: 2px solid rgba(255, 68, 0, 0.55);
     box-shadow: 0 0 44px rgba(255, 0, 0, 0.65), inset 0 0 24px rgba(255, 68, 0, 0.35);
+    contain: layout paint;
+    transform: translateZ(0);
 }
 
 .docs-header {
@@ -630,6 +634,8 @@ h1 {
     text-align: center;
     border-bottom: 2px solid rgba(255, 68, 0, 0.5);
     flex-shrink: 0;
+    contain: layout paint;
+    transform: translateZ(0);
 }
 
 .docs-title {
@@ -679,6 +685,10 @@ h1 {
     overflow-x: hidden;
     padding: 24px 28px;
     overscroll-behavior: contain;
+    contain: layout style paint;
+    transform: translateZ(0);
+    will-change: scroll-position;
+    -webkit-overflow-scrolling: touch;
 }
 
 .docs-scroll::-webkit-scrollbar {
@@ -707,6 +717,9 @@ h1 {
     margin-bottom: 32px;
     padding-bottom: 24px;
     border-bottom: 1px solid rgba(255, 68, 0, 0.25);
+    contain: layout style paint;
+    content-visibility: auto;
+    contain-intrinsic-size: 260px;
 }
 
 .doc-section:last-child {

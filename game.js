@@ -206,12 +206,76 @@
     let spawnTimer = 0;
     let screenShake = 0;
 
+    /* ==================== КЭШИ ДЛЯ ОПТИМИЗАЦИИ РЕНДЕРА И HUD ==================== */
+    const MAX_BLOOD = 260;
+    const glowSpriteCache = new Map();
+    let bgRadialGrad = null;
+    let punchGrad = null;
+    const hudCache = {
+        pickedUp: null,
+        rankName: '',
+        stylePct: -1,
+        hpPct: -1,
+        hpText: '',
+        scoreText: '',
+        waveText: '',
+        weapon: -1,
+        variant: -1,
+        hookPct: -1,
+        hookReady: null,
+        railPct: -1,
+        railReady: null
+    };
+
+    function getGlowSprite(color) {
+        let sprite = glowSpriteCache.get(color);
+        if (sprite) return sprite;
+        const size = 128;
+        sprite = document.createElement('canvas');
+        sprite.width = size;
+        sprite.height = size;
+        const gctx = sprite.getContext('2d');
+        const half = size / 2;
+        const grad = gctx.createRadialGradient(half, half, 4, half, half, half);
+        grad.addColorStop(0, color);
+        grad.addColorStop(0.32, color);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        gctx.globalAlpha = 0.72;
+        gctx.fillStyle = grad;
+        gctx.fillRect(0, 0, size, size);
+        glowSpriteCache.set(color, sprite);
+        return sprite;
+    }
+
+    function drawGlow(x, y, radius, color, alpha = 0.55) {
+        if (alpha <= 0.01) return;
+        const prevAlpha = ctx.globalAlpha;
+        ctx.globalAlpha = prevAlpha * alpha;
+        ctx.drawImage(getGlowSprite(color), x - radius, y - radius, radius * 2, radius * 2);
+        ctx.globalAlpha = prevAlpha;
+    }
+
+    function buildGradients() {
+        if (WIDTH > 0 && HEIGHT > 0) {
+            bgRadialGrad = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, 70, WIDTH / 2, HEIGHT / 2, Math.max(WIDTH, HEIGHT));
+            bgRadialGrad.addColorStop(0, 'rgba(255, 55, 0, 0.22)');
+            bgRadialGrad.addColorStop(1, 'rgba(90, 0, 0, 0.55)');
+        }
+        if (!punchGrad) {
+            punchGrad = ctx.createRadialGradient(0, 0, 15, 0, 0, 125);
+            punchGrad.addColorStop(0, 'rgba(51, 204, 255, 0.75)');
+            punchGrad.addColorStop(0.4, 'rgba(0, 170, 255, 0.42)');
+            punchGrad.addColorStop(1, 'rgba(0, 50, 150, 0)');
+        }
+    }
+
     /* ==================== УТИЛИТЫ ==================== */
     function resize() {
         WIDTH = window.innerWidth;
         HEIGHT = window.innerHeight;
         canvas.width = WIDTH;
         canvas.height = HEIGHT;
+        buildGradients();
     }
 
     function escapeHtml(text) {
@@ -300,6 +364,9 @@
                 onFloor: false,
                 floorY: y + (Math.random() - 0.5) * 85
             });
+        }
+        if (bloodDrops.length > MAX_BLOOD) {
+            bloodDrops.splice(0, bloodDrops.length - MAX_BLOOD);
         }
     }
 
@@ -463,6 +530,7 @@
         punchCooldownEnd = 0;
 
         dom.styleMeter.classList.add('hidden');
+        dom.styleLogBox.innerHTML = '';
         dom.weaponInfo.classList.add('hidden');
         dom.pauseScreen.classList.add('hidden');
         dom.gameOver.classList.add('hidden');
@@ -471,6 +539,20 @@
         dom.healthText.textContent = `${player.maxHealth} / ${player.maxHealth}`;
         dom.scoreValue.textContent = '000000';
         dom.waveValue.textContent = '01';
+
+        hudCache.pickedUp = null;
+        hudCache.rankName = '';
+        hudCache.stylePct = -1;
+        hudCache.hpPct = -1;
+        hudCache.hpText = '';
+        hudCache.scoreText = '';
+        hudCache.waveText = '';
+        hudCache.weapon = -1;
+        hudCache.variant = -1;
+        hudCache.hookPct = -1;
+        hudCache.hookReady = null;
+        hudCache.railPct = -1;
+        hudCache.railReady = null;
     }
 
     function startGame() {
@@ -1194,9 +1276,13 @@
     }
 
     function updateHud(now) {
-        if (pickedUp) {
-            dom.styleMeter.classList.remove('hidden');
+        if (hudCache.pickedUp !== pickedUp) {
+            hudCache.pickedUp = pickedUp;
+            dom.styleMeter.classList.toggle('hidden', !pickedUp);
+            if (!pickedUp) hudCache.rankName = '';
+        }
 
+        if (pickedUp) {
             let currentRank = STYLE_RANKS[0];
             for (const r of STYLE_RANKS) {
                 if (stylePoints >= r.min) currentRank = r;
@@ -1204,21 +1290,29 @@
             const percent = currentRank.name === 'ULTRAKILL'
                 ? 100
                 : Math.min(100, Math.max(0, ((stylePoints - currentRank.min) / (currentRank.max - currentRank.min)) * 100));
+            const roundedPct = Math.round(percent * 2) / 2;
 
-            dom.styleTitle.textContent = currentRank.title;
-            dom.styleTitle.style.color = currentRank.color;
-            dom.styleTitle.style.fontSize = currentRank.titleSize;
-            dom.styleTitle.style.letterSpacing = currentRank.titleTrack;
+            if (hudCache.rankName !== currentRank.name) {
+                hudCache.rankName = currentRank.name;
+                dom.styleTitle.textContent = currentRank.title;
+                dom.styleTitle.style.color = currentRank.color;
+                dom.styleTitle.style.fontSize = currentRank.titleSize;
+                dom.styleTitle.style.letterSpacing = currentRank.titleTrack;
 
-            dom.styleRankText.textContent = currentRank.name;
-            dom.styleRankText.style.color = currentRank.color;
-            dom.styleRankText.style.fontSize = currentRank.rankSize;
-            dom.styleRankText.style.textShadow = `0 0 20px ${currentRank.color}, 0 0 40px ${currentRank.color}`;
+                dom.styleRankText.textContent = currentRank.name;
+                dom.styleRankText.style.color = currentRank.color;
+                dom.styleRankText.style.fontSize = currentRank.rankSize;
+                dom.styleRankText.style.textShadow = `0 0 20px ${currentRank.color}, 0 0 40px ${currentRank.color}`;
 
-            dom.styleBarFill.style.width = `${percent}%`;
-            dom.styleBarFill.style.backgroundColor = currentRank.color;
-            dom.styleBarFill.style.boxShadow = `0 0 10px ${currentRank.color}`;
-            dom.styleBarFill.parentElement.style.borderColor = currentRank.color;
+                dom.styleBarFill.style.backgroundColor = currentRank.color;
+                dom.styleBarFill.style.boxShadow = `0 0 10px ${currentRank.color}`;
+                dom.styleBarFill.parentElement.style.borderColor = currentRank.color;
+            }
+
+            if (hudCache.stylePct !== roundedPct) {
+                hudCache.stylePct = roundedPct;
+                dom.styleBarFill.style.width = `${roundedPct}%`;
+            }
 
             const logKey = styleLog.map((s) => `${s.id}:${Math.floor(s.timer / 4)}`).join('|');
             if (logKey !== cachedStyleLogKey) {
@@ -1228,74 +1322,101 @@
                     return `<div class="sys-text-sub style-log-entry" style="opacity:${op}">${escapeHtml(sl.text)}<span class="style-log-points">+${sl.points}</span></div>`;
                 }).join('');
             }
-        } else {
-            dom.styleMeter.classList.add('hidden');
         }
 
         const healthPercent = Math.max(0, Math.floor((player.health / player.maxHealth) * 100));
-        dom.healthFill.style.width = `${healthPercent}%`;
-        dom.healthText.textContent = `${Math.floor(player.health)} / ${player.maxHealth}`;
-        dom.scoreValue.textContent = String(Math.floor(score)).padStart(6, '0');
-        dom.waveValue.textContent = String(wave).padStart(2, '0');
-
-        dom.weaponSlots.forEach((slot, i) => slot.classList.toggle('active', i === currentWeapon));
+        if (hudCache.hpPct !== healthPercent) {
+            hudCache.hpPct = healthPercent;
+            dom.healthFill.style.width = `${healthPercent}%`;
+        }
+        const hpText = `${Math.floor(player.health)} / ${player.maxHealth}`;
+        if (hudCache.hpText !== hpText) {
+            hudCache.hpText = hpText;
+            dom.healthText.textContent = hpText;
+        }
+        const scoreText = String(Math.floor(score)).padStart(6, '0');
+        if (hudCache.scoreText !== scoreText) {
+            hudCache.scoreText = scoreText;
+            dom.scoreValue.textContent = scoreText;
+        }
+        const waveText = String(wave).padStart(2, '0');
+        if (hudCache.waveText !== waveText) {
+            hudCache.waveText = waveText;
+            dom.waveValue.textContent = waveText;
+        }
 
         const activeWeapon = weapons[currentWeapon];
-        if (activeWeapon.variants) {
-            dom.variantDisplay.textContent = `ПРОТОКОЛ: ${activeWeapon.variants[activeWeapon.currentVariant].name}`;
-            dom.variantDisplay.style.color = currentWeapon === 0 && activeWeapon.currentVariant === 1 ? '#ffff00' : '#ffffff';
-        } else {
-            dom.variantDisplay.textContent = activeWeapon.name;
-            dom.variantDisplay.style.color = '#ffffff';
+        const activeVariant = activeWeapon.variants ? activeWeapon.currentVariant : -1;
+        if (hudCache.weapon !== currentWeapon || hudCache.variant !== activeVariant) {
+            hudCache.weapon = currentWeapon;
+            hudCache.variant = activeVariant;
+            dom.weaponSlots.forEach((slot, i) => slot.classList.toggle('active', i === currentWeapon));
+            if (activeWeapon.variants) {
+                dom.variantDisplay.textContent = `ПРОТОКОЛ: ${activeWeapon.variants[activeWeapon.currentVariant].name}`;
+                dom.variantDisplay.style.color = currentWeapon === 0 && activeWeapon.currentVariant === 1 ? '#ffff00' : '#ffffff';
+            } else {
+                dom.variantDisplay.textContent = activeWeapon.name;
+                dom.variantDisplay.style.color = '#ffffff';
+            }
         }
 
         let hookCharge = Math.min(1, Math.max(0, 1 - (hook.cooldownEnd - now) / hook.cooldownDuration));
         if (hook.active) hookCharge = 0;
-        dom.whiplashChargeTop.style.width = `${hookCharge * 100}%`;
-        dom.whiplashChargeBottom.style.width = `${hookCharge * 100}%`;
-
-        dom.whiplashHudTop.style.opacity = hookCharge >= 1 ? '1' : '0.4';
-        dom.whiplashHudTop.style.boxShadow = hookCharge >= 1 ? '0 0 15px #00ff00, inset 0 0 10px #005500' : 'none';
-        dom.whiplashSlot.style.opacity = hookCharge >= 1 ? '1' : '0.4';
-        dom.whiplashSlot.style.filter = hookCharge >= 1 ? 'grayscale(0%)' : 'grayscale(100%)';
-        dom.whiplashSlot.style.boxShadow = hookCharge >= 1 ? '0 0 15px #00ff00, inset 0 0 10px #005500' : 'none';
+        const hookPct = Math.round(hookCharge * 100);
+        if (hudCache.hookPct !== hookPct) {
+            hudCache.hookPct = hookPct;
+            dom.whiplashChargeTop.style.width = `${hookPct}%`;
+            dom.whiplashChargeBottom.style.width = `${hookPct}%`;
+        }
+        const hookReady = hookCharge >= 1;
+        if (hudCache.hookReady !== hookReady) {
+            hudCache.hookReady = hookReady;
+            dom.whiplashHudTop.style.opacity = hookReady ? '1' : '0.4';
+            dom.whiplashHudTop.style.boxShadow = hookReady ? '0 0 15px #00ff00, inset 0 0 10px #005500' : 'none';
+            dom.whiplashSlot.style.opacity = hookReady ? '1' : '0.4';
+            dom.whiplashSlot.style.filter = hookReady ? 'grayscale(0%)' : 'grayscale(100%)';
+            dom.whiplashSlot.style.boxShadow = hookReady ? '0 0 15px #00ff00, inset 0 0 10px #005500' : 'none';
+        }
 
         const railgun = weapons[3];
         const charge = Math.min(Math.max(0, (now - railgun.lastFired) / railgun.fireRate), 1);
-        dom.railgunChargeFill.style.width = `${charge * 100}%`;
-        dom.railgunChargeFill.style.backgroundColor = charge >= 1 ? '#00ffff' : '#ff0000';
-        dom.railgunChargeFill.style.boxShadow = charge >= 1 ? '0 0 16px #00ffff' : 'none';
-        dom.railgunChargeFill.parentElement.style.borderColor = charge >= 1 ? '#00aaff' : '#550000';
-        dom.railgunChargeFill.parentElement.style.borderLeftColor = charge >= 1 ? '#00ffff' : '#ff0000';
+        const railPct = Math.round(charge * 100);
+        if (hudCache.railPct !== railPct) {
+            hudCache.railPct = railPct;
+            dom.railgunChargeFill.style.width = `${railPct}%`;
+        }
+        const railReady = charge >= 1;
+        if (hudCache.railReady !== railReady) {
+            hudCache.railReady = railReady;
+            dom.railgunChargeFill.style.backgroundColor = railReady ? '#00ffff' : '#ff0000';
+            dom.railgunChargeFill.style.boxShadow = railReady ? '0 0 16px #00ffff' : 'none';
+            dom.railgunChargeFill.parentElement.style.borderColor = railReady ? '#00aaff' : '#550000';
+            dom.railgunChargeFill.parentElement.style.borderLeftColor = railReady ? '#00ffff' : '#ff0000';
+        }
     }
 
-    /* ==================== ОТРИСОВКА (100% ОРИГИНАЛЬНЫЙ ПИКСЕЛЬНЫЙ ВИЗУАЛ) ==================== */
+    /* ==================== ОТРИСОВКА (100% ОРИГИНАЛЬНЫЙ ПИКСЕЛЬНЫЙ ВИЗУАЛ, КЭШИРОВАННОЕ СВЕЧЕНИЕ) ==================== */
     function drawPedestal() {
+        drawGlow(pedestalX, pedestalY - 24, pickedUp ? 110 : 190, '#ffff00', pickedUp ? 0.32 : 0.58);
         ctx.save();
         ctx.translate(pedestalX, pedestalY);
-        ctx.shadowBlur = pickedUp ? 35 : 110;
-        ctx.shadowColor = '#ffff00';
         ctx.fillStyle = '#663300';
         ctx.fillRect(-45, 35, 90, 30);
         ctx.fillStyle = '#aa5500';
         ctx.fillRect(-22, -45, 44, 80);
         ctx.fillStyle = '#ddaa00';
         ctx.fillRect(-52, -62, 104, 22);
-        ctx.shadowBlur = 160;
-        ctx.shadowColor = '#ffff88';
         ctx.globalAlpha = 0.35;
         ctx.fillStyle = '#ffff00';
         ctx.fillRect(-58, -68, 116, 32);
         ctx.globalAlpha = 1;
 
         if (!pickedUp) {
-            ctx.shadowBlur = 140;
-            ctx.shadowColor = '#ffff88';
+            drawGlow(0, -78, 95, '#ffff88', 0.72);
             ctx.fillStyle = '#ffff00';
             ctx.beginPath();
             ctx.arc(0, -78, 24, 0, Math.PI * 2);
             ctx.fill();
-            ctx.shadowBlur = 0;
             ctx.fillStyle = '#222222';
             ctx.fillRect(-18, -90, 36, 9);
             ctx.fillRect(12, -88, 12, 5);
@@ -1304,7 +1425,7 @@
 
         if (!pickedUp) {
             ctx.save();
-            ctx.shadowBlur = 30;
+            ctx.shadowBlur = 24;
             ctx.shadowColor = '#ffff00';
             ctx.fillStyle = '#ffff00';
             ctx.font = 'bold 19px "Press Start 2P"';
@@ -1332,11 +1453,8 @@
         ctx.fillStyle = baseColor;
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-        if (pickedUp) {
-            const grad = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2, 70, WIDTH / 2, HEIGHT / 2, Math.max(WIDTH, HEIGHT));
-            grad.addColorStop(0, 'rgba(255, 55, 0, 0.22)');
-            grad.addColorStop(1, 'rgba(90, 0, 0, 0.55)');
-            ctx.fillStyle = grad;
+        if (pickedUp && bgRadialGrad) {
+            ctx.fillStyle = bgRadialGrad;
             ctx.fillRect(0, 0, WIDTH, HEIGHT);
         }
 
@@ -1346,38 +1464,31 @@
             for (const ind of spawnIndicators) {
                 const progress = ind.life / ind.maxLife;
                 const pulse = 28 + Math.sin(now / 60) * 13;
-                ctx.save();
                 ctx.globalAlpha = progress * 0.9;
-                ctx.shadowBlur = 65;
-                ctx.shadowColor = '#ff2200';
+                drawGlow(ind.x, ind.y, 78, '#ff2200', 0.68);
                 ctx.strokeStyle = '#ff4400';
                 ctx.lineWidth = 10 * progress;
                 ctx.beginPath();
                 ctx.arc(ind.x, ind.y, pulse, 0, Math.PI * 2);
                 ctx.stroke();
-                ctx.shadowBlur = 28;
-                ctx.shadowColor = '#ffff00';
+                drawGlow(ind.x, ind.y, 38, '#ffff00', 0.55);
                 ctx.fillStyle = '#ff0000';
                 ctx.beginPath();
                 ctx.arc(ind.x, ind.y, 15, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.restore();
             }
+            ctx.globalAlpha = 1;
         }
 
-        // V1
+        // V1 (с кэшированным свечением)
+        drawGlow(player.x, player.y, 76, '#00ffff', pickedUp ? 0.45 : 0.25);
         ctx.save();
-        ctx.globalAlpha = pickedUp ? 1 : 0.48;
         ctx.translate(player.x, player.y);
         ctx.rotate(player.angle);
-        ctx.shadowBlur = 52;
-        ctx.shadowColor = '#00ffff';
-        ctx.globalAlpha = 0.45;
+        ctx.globalAlpha = pickedUp ? 0.45 : 0.22;
         ctx.fillStyle = '#00aaff';
         ctx.fillRect(-33, -24, 66, 48);
-        ctx.globalAlpha = 1;
-        ctx.shadowBlur = 32;
-        ctx.shadowColor = '#00ffff';
+        ctx.globalAlpha = pickedUp ? 1 : 0.55;
         ctx.fillStyle = '#00aaff';
         ctx.fillRect(-28, -20, 56, 40);
         ctx.fillStyle = '#ff4400';
@@ -1389,15 +1500,11 @@
         ctx.fillStyle = '#111111';
         ctx.fillRect(-33, -27, 16, 12);
         ctx.fillRect(-33, 15, 16, 12);
-        ctx.shadowBlur = 22;
-        ctx.shadowColor = '#00ffff';
         ctx.strokeStyle = '#00ffff';
         ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.moveTo(-25, -14);
         ctx.lineTo(15, -14);
-        ctx.stroke();
-        ctx.beginPath();
         ctx.moveTo(-25, 14);
         ctx.lineTo(15, 14);
         ctx.stroke();
@@ -1408,14 +1515,19 @@
         // Хлыст
         if (pickedUp && hook.active) {
             ctx.save();
-            ctx.strokeStyle = '#00ff00';
-            ctx.lineWidth = 4;
-            ctx.shadowBlur = 20;
-            ctx.shadowColor = '#00ff00';
+            ctx.strokeStyle = 'rgba(0, 255, 0, 0.28)';
+            ctx.lineWidth = 10;
             ctx.beginPath();
             ctx.moveTo(player.x, player.y);
             ctx.lineTo(hook.x, hook.y);
             ctx.stroke();
+            ctx.strokeStyle = '#00ff00';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(player.x, player.y);
+            ctx.lineTo(hook.x, hook.y);
+            ctx.stroke();
+            drawGlow(hook.x, hook.y, 34, '#00ff00', 0.6);
             ctx.translate(hook.x, hook.y);
             ctx.rotate(Math.atan2(hook.y - player.y, hook.x - player.x));
             ctx.fillStyle = '#00ff00';
@@ -1428,38 +1540,42 @@
             ctx.restore();
         }
 
-        // Капли крови
-        for (const b of bloodDrops) {
-            ctx.save();
-            ctx.shadowBlur = b.onFloor ? 4 : 12;
-            ctx.shadowColor = '#ff1111';
+        // Капли крови (батчами, без shadowBlur на каждую каплю)
+        if (bloodDrops.length > 0) {
             ctx.fillStyle = '#cc0000';
-            ctx.beginPath();
-            if (b.onFloor) ctx.ellipse(b.x, b.y, b.size * 1.6, b.size * 0.72, 0, 0, Math.PI * 2);
-            else ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
+            for (const b of bloodDrops) {
+                if (b.onFloor) {
+                    drawGlow(b.x, b.y, b.size * 2.4, '#ff1111', 0.2);
+                    ctx.beginPath();
+                    ctx.ellipse(b.x, b.y, b.size * 1.6, b.size * 0.72, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    drawGlow(b.x, b.y, b.size * 3.1, '#ff1111', 0.38);
+                    ctx.beginPath();
+                    ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
         }
 
         // Волна удара кулаком Feedbacker
-        if (now < punchActive) {
+        if (now < punchActive && punchGrad) {
             ctx.save();
             ctx.translate(player.x, player.y);
             ctx.rotate(punchVisualAngle);
-            const grad = ctx.createRadialGradient(0, 0, 15, 0, 0, 125);
-            grad.addColorStop(0, 'rgba(51, 204, 255, 0.75)');
-            grad.addColorStop(0.4, 'rgba(0, 170, 255, 0.42)');
-            grad.addColorStop(1, 'rgba(0, 50, 150, 0)');
-            ctx.fillStyle = grad;
+            ctx.fillStyle = punchGrad;
             ctx.beginPath();
             ctx.moveTo(0, 0);
             ctx.arc(0, 0, 125, -0.92, 0.92);
             ctx.closePath();
             ctx.fill();
+            ctx.strokeStyle = 'rgba(0, 170, 255, 0.35)';
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.arc(0, 0, 115, -0.92, 0.92);
+            ctx.stroke();
             ctx.strokeStyle = '#33ccff';
             ctx.lineWidth = 4;
-            ctx.shadowBlur = 16;
-            ctx.shadowColor = '#00aaff';
             ctx.beginPath();
             ctx.arc(0, 0, 115, -0.92, 0.92);
             ctx.stroke();
@@ -1467,12 +1583,9 @@
         }
 
         if (pickedUp) {
-            // Враги
+            // Враги (кэшированные спрайты свечения вместо 5x shadowBlur на каждого врага)
+            const wobble = Math.sin(now / 110) * 0.18;
             for (const e of enemies) {
-                ctx.save();
-                ctx.translate(e.x, e.y);
-                ctx.rotate(e.angle + Math.sin(now / 110) * 0.18);
-
                 let bodyColor = e.buffed ? '#ee3311' : '#aa1100';
                 let eyeColor = e.buffed ? '#ffcc22' : '#ffdd00';
                 let shadowColor = e.buffed ? '#ff8800' : '#ff0000';
@@ -1487,8 +1600,11 @@
                     shadowColor = e.buffed ? '#ff00ff' : '#aa00aa';
                 }
 
-                ctx.shadowBlur = 22;
-                ctx.shadowColor = shadowColor;
+                drawGlow(e.x, e.y, e.radius * 2.15, shadowColor, e.buffed ? 0.56 : 0.42);
+
+                ctx.save();
+                ctx.translate(e.x, e.y);
+                ctx.rotate(e.angle + wobble);
 
                 if (e.type === 'schism') {
                     ctx.fillStyle = bodyColor;
@@ -1498,8 +1614,6 @@
                     ctx.arc(0, e.radius * 0.2, e.radius * 0.9, 0, Math.PI * 2);
                     ctx.fill();
 
-                    ctx.shadowBlur = 12;
-                    ctx.shadowColor = '#ffff00';
                     ctx.fillStyle = eyeColor;
                     ctx.fillRect(-e.radius * 0.7, -e.radius * 0.35, 6, 6);
                     ctx.fillRect(-e.radius * 0.25, -e.radius * 0.35, 6, 6);
@@ -1519,29 +1633,21 @@
                     ctx.moveTo(-e.radius * 0.7, -e.radius * 0.6);
                     ctx.lineTo(-e.radius * 1.35, -e.radius * 1.45);
                     ctx.lineTo(-e.radius * 0.4, -e.radius * 0.9);
-                    ctx.fill();
-                    ctx.beginPath();
                     ctx.moveTo(e.radius * 0.7, -e.radius * 0.6);
                     ctx.lineTo(e.radius * 1.35, -e.radius * 1.45);
                     ctx.lineTo(e.radius * 0.4, -e.radius * 0.9);
                     ctx.fill();
-                    ctx.shadowBlur = 16;
-                    ctx.shadowColor = '#ffff00';
                     ctx.fillStyle = eyeColor;
                     ctx.fillRect(-e.radius * 0.48, -9, 8, 8);
                     ctx.fillRect(e.radius * 0.32, -9, 8, 8);
                     if (e.type === 'ranged') {
-                        ctx.shadowBlur = 25;
-                        ctx.shadowColor = e.buffed ? '#ff00aa' : '#00ffff';
                         ctx.fillStyle = e.buffed ? '#ff77dd' : '#00bbff';
                         ctx.fillRect(e.radius * 0.55, -8, 26, 15);
                     }
                 }
 
                 if (e.buffed) {
-                    ctx.shadowBlur = 30;
-                    ctx.shadowColor = '#ffff88';
-                    ctx.globalAlpha = 0.45;
+                    ctx.globalAlpha = 0.5;
                     ctx.fillStyle = '#ffff00';
                     ctx.fillRect(-e.radius * 0.65, -e.radius * 0.75, e.radius * 1.3, 7);
                     ctx.globalAlpha = 1;
@@ -1551,45 +1657,40 @@
 
             // Пули игрока
             for (const b of bullets) {
-                ctx.save();
-                ctx.translate(b.x, b.y);
-                ctx.rotate(Math.atan2(b.vy, b.vx));
-                ctx.shadowBlur = 26;
-                ctx.shadowColor = b.color;
-                ctx.fillStyle = b.color;
+                drawGlow(b.x, b.y, b.piercing ? b.size * 5.2 : b.size * 3.1, b.color, 0.5);
                 if (b.piercing) {
+                    ctx.save();
+                    ctx.translate(b.x, b.y);
+                    ctx.rotate(Math.atan2(b.vy, b.vx));
+                    ctx.fillStyle = b.color;
                     ctx.fillRect(-45, -b.size, 90, b.size * 2);
                     ctx.fillStyle = '#ffffff';
                     ctx.fillRect(-35, -b.size / 2, 70, b.size);
+                    ctx.restore();
                 } else {
+                    ctx.fillStyle = b.color;
                     ctx.beginPath();
-                    ctx.arc(0, 0, b.size, 0, Math.PI * 2);
+                    ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
                     ctx.fill();
                 }
-                ctx.restore();
             }
 
             // Пули врагов
             for (const b of enemyBullets) {
-                ctx.save();
-                ctx.translate(b.x, b.y);
-                ctx.rotate(Math.atan2(b.vy, b.vx));
-                ctx.shadowBlur = 26;
-                ctx.shadowColor = b.color;
+                drawGlow(b.x, b.y, b.size * 3.1, b.color, 0.55);
                 ctx.fillStyle = b.color;
                 ctx.beginPath();
-                ctx.arc(0, 0, b.size, 0, Math.PI * 2);
+                ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.restore();
             }
 
             // Монеты
+            const coinAngle = now / 50;
             for (const c of coins) {
+                drawGlow(c.x, c.y, c.size * 3, '#ffffaa', 0.52);
                 ctx.save();
                 ctx.translate(c.x, c.y);
-                ctx.rotate(now / 50);
-                ctx.shadowBlur = 10;
-                ctx.shadowColor = '#ffffaa';
+                ctx.rotate(coinAngle);
                 ctx.fillStyle = '#ffff55';
                 ctx.beginPath();
                 ctx.ellipse(0, 0, c.size, c.size * 0.4, 0, 0, Math.PI * 2);
@@ -1598,8 +1699,7 @@
             }
         }
 
-        // Частицы
-        ctx.shadowBlur = 0;
+        // Частицы (без shadowBlur, прямой fillRect)
         for (const p of particles) {
             ctx.globalAlpha = p.alpha * 0.92;
             ctx.fillStyle = p.color;
@@ -1611,28 +1711,23 @@
         if (pickedUp) {
             for (const p of powerups) {
                 const pulse = Math.sin(now / 75) * 5 + 17;
-                ctx.save();
-                ctx.shadowBlur = 42;
-                ctx.shadowColor = '#00ff88';
+                drawGlow(p.x, p.y, 58, '#00ff88', 0.58);
                 ctx.fillStyle = '#00ff88';
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.shadowBlur = 0;
                 ctx.fillStyle = '#ffff00';
                 ctx.font = 'bold 23px "Press Start 2P"';
                 ctx.textAlign = 'center';
                 ctx.fillText('♥', p.x, p.y + 9);
-                ctx.restore();
             }
         }
 
         if (!pickedUp) {
-            ctx.save();
             ctx.globalAlpha = 0.72;
             ctx.fillStyle = '#000000';
             ctx.fillRect(0, 0, WIDTH, HEIGHT);
-            ctx.restore();
+            ctx.globalAlpha = 1;
         }
         ctx.restore();
     }

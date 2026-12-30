@@ -8,328 +8,414 @@
 </head>
 <body>
     <canvas id="canvas"></canvas>
-    
+
     <div id="ui">
-        <!-- WHIPLASH TOP -->
-        <div id="whiplash-hud-top" class="sys-panel bar" style="top: 30px; left: 40px; border-left-color: #00ff00; width: 60px; padding: 15px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-            <div class="sys-text-main" style="font-size: 14px; color: #00ff00; margin-bottom: 5px;">[E]</div>
-            <div id="whiplash-charge-top" style="width: 100%; height: 8px; background: #00ff00; box-shadow: 0 0 10px #00ff00;"></div>
-        </div>
-        
-        <!-- HEALTH -->
-        <div id="health-bar" class="sys-panel bar" style="left: 140px;">
-            <div class="sys-text-main" style="font-size: 26px;">V1</div>
-            <div id="health-fill-container">
-                <div id="health-fill"></div>
+        <!-- ВЕРХНИЙ ХУД -->
+        <div id="top-hud">
+            <div id="top-left-hud">
+                <!-- WHIPLASH TOP -->
+                <div id="whiplash-hud-top" class="sys-panel hud-bar">
+                    <div class="unskew whiplash-top-inner">
+                        <div class="sys-text-main whiplash-key">[E]</div>
+                        <div class="whiplash-track-top">
+                            <div id="whiplash-charge-top"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HEALTH -->
+                <div id="health-bar" class="sys-panel hud-bar">
+                    <div class="sys-text-main health-brand unskew">V1</div>
+                    <div id="health-fill-container">
+                        <div id="health-fill"></div>
+                    </div>
+                    <div id="health-text" class="sys-text-main unskew">280 / 280</div>
+                </div>
             </div>
-            <div id="health-text" class="sys-text-main" style="font-size:22px; min-width:90px; text-align:right;">280 / 280</div>
-        </div>
-        
-        <!-- SCORE & WAVE -->
-        <div id="score" class="sys-panel bar">
-            <div class="sys-text-sub" style="font-size: 16px;">СЧЁТ: <span id="score-value" class="sys-text-main" style="font-size: 24px; margin-left: 10px;">000000</span></div>
-            <div class="sys-text-sub" style="font-size: 16px;">ВОЛНА: <span id="wave-value" class="sys-text-main" style="font-size: 24px; margin-left: 10px;">01</span></div>
+
+            <!-- SCORE & WAVE -->
+            <div id="score" class="sys-panel hud-bar">
+                <div class="score-row unskew">
+                    <span class="sys-text-sub">СЧЁТ:</span>
+                    <span id="score-value" class="sys-text-main">000000</span>
+                </div>
+                <div class="score-row unskew">
+                    <span class="sys-text-sub">ВОЛНА:</span>
+                    <span id="wave-value" class="sys-text-main">01</span>
+                </div>
+            </div>
         </div>
 
         <!-- STYLE METER -->
-        <div id="style-meter" class="sys-panel bar" style="top: 170px; right: 40px; width: 320px; display: flex; flex-direction: column; align-items: flex-end; padding: 15px 20px; transition: opacity 0.3s; display: none;">
-            <div id="style-rank-container" style="display: flex; align-items: baseline; gap: 10px; margin-bottom: 5px;">
-                <div id="style-title" class="sys-text-sub" style="font-size: 11px; text-shadow: none; letter-spacing: 2px;">DESTRUCTIVE</div>
-                <div id="style-rank-text" class="sys-text-main" style="font-size: 46px; font-weight: 900; line-height: 1; text-shadow: 0 0 20px #888888;">D</div>
+        <div id="style-meter" class="sys-panel hidden">
+            <div id="style-rank-container" class="unskew">
+                <div id="style-title" class="sys-text-sub">DESTRUCTIVE</div>
+                <div id="style-rank-text" class="sys-text-main">D</div>
             </div>
-            <div style="width: 100%; height: 10px; background: rgba(0,0,0,0.8); border: 1px solid #ff4400; margin-bottom: 8px; transform: skewX(-10deg);">
-                <div id="style-bar-fill" style="height: 100%; width: 0%; background: #888888; box-shadow: 0 0 10px #888888; transition: width 0.1s;"></div>
+            <div id="style-bar-track">
+                <div id="style-bar-fill"></div>
             </div>
-            <div id="style-log-box" style="width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; overflow: hidden; max-height: 160px; margin-top: 10px;">
-            </div>
+            <div id="style-log-box" class="unskew"></div>
         </div>
-        
+
         <!-- WEAPONS -->
-        <div id="weapon-info" style="flex-direction: column; gap: 8px; bottom: 30px;">
-            <div id="variant-display" class="sys-text-main" style="font-size: 14px; color: #ffffaa; text-shadow: 0 0 10px #ffff00; letter-spacing: 2px; text-align: center; margin-bottom: -4px;"></div>
-            <div style="display: flex; gap: 25px; align-items: center;">
+        <div id="weapon-info" class="hidden">
+            <div id="variant-display" class="sys-text-main"></div>
+            <div class="weapon-row">
                 <!-- WHIPLASH SLOT -->
-                <div class="weapon-slot sys-panel" id="slot-whiplash" style="border-left-color: #00ff00; min-width: 90px; padding: 10px;">
-                    <div class="sys-text-main" style="font-size: 20px; margin-bottom: 5px; color: #00ff00;">[E]</div>
-                    <div class="sys-text-sub" style="font-size: 10px; color: #00ff00;">ХЛЫСТ</div>
-                    <div style="width: 100%; height: 6px; background: rgba(0,0,0,0.8); margin-top: 8px; border: 1px solid #005500;">
-                        <div id="whiplash-charge-bottom" style="height: 100%; width: 100%; background: #00ff00; box-shadow: 0 0 10px #00ff00;"></div>
+                <div class="weapon-slot sys-panel" id="slot-whiplash">
+                    <div class="unskew slot-inner">
+                        <div class="sys-text-main slot-num" style="color: #00ff00;">[E]</div>
+                        <div class="sys-text-sub slot-label" style="color: #00ff00;">ХЛЫСТ</div>
+                        <div class="whiplash-track-bottom">
+                            <div id="whiplash-charge-bottom"></div>
+                        </div>
                     </div>
                 </div>
-                <div class="weapon-slot sys-panel active" id="slot-1">
-                    <div style="position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; background: #ffff00; border-radius: 50%; box-shadow: 0 0 10px #ffff00;" title="Доступен вариант МАРКСМАН"></div>
-                    <div class="sys-text-main" style="font-size: 24px; margin-bottom: 8px;">1</div>
-                    <div class="sys-text-sub">РЕВОЛЬВЕР</div>
+
+                <div class="weapon-slot sys-panel active" id="slot-1" data-weapon="0">
+                    <div class="variant-dot" title="Доступен вариант МАРКСМАН"></div>
+                    <div class="unskew slot-inner">
+                        <div class="sys-text-main slot-num">1</div>
+                        <div class="sys-text-sub slot-label">РЕВОЛЬВЕР</div>
+                    </div>
                 </div>
-                <div class="weapon-slot sys-panel" id="slot-2">
-                    <div class="sys-text-main" style="font-size: 24px; margin-bottom: 8px;">2</div>
-                    <div class="sys-text-sub">ДРОБОВИК</div>
+
+                <div class="weapon-slot sys-panel" id="slot-2" data-weapon="1">
+                    <div class="unskew slot-inner">
+                        <div class="sys-text-main slot-num">2</div>
+                        <div class="sys-text-sub slot-label">ДРОБОВИК</div>
+                    </div>
                 </div>
-                <div class="weapon-slot sys-panel" id="slot-3">
-                    <div class="sys-text-main" style="font-size: 24px; margin-bottom: 8px;">3</div>
-                    <div class="sys-text-sub">ГВОЗДЕМЁТ</div>
+
+                <div class="weapon-slot sys-panel" id="slot-3" data-weapon="2">
+                    <div class="unskew slot-inner">
+                        <div class="sys-text-main slot-num">3</div>
+                        <div class="sys-text-sub slot-label">ГВОЗДЕМЁТ</div>
+                    </div>
                 </div>
-                <div class="weapon-slot sys-panel" id="slot-4">
-                    <div class="sys-text-main" style="font-size: 24px; margin-bottom: 8px;">4</div>
-                    <div class="sys-text-sub">РЕЙЛГАН</div>
+
+                <div class="weapon-slot sys-panel" id="slot-4" data-weapon="3">
+                    <div class="unskew slot-inner">
+                        <div class="sys-text-main slot-num">4</div>
+                        <div class="sys-text-sub slot-label">РЕЙЛГАН</div>
+                    </div>
                 </div>
             </div>
-            <div class="sys-panel" style="width: 100%; height: 20px; padding: 4px; box-sizing: border-box; background: rgba(0,0,0,0.8); border: 2px solid #00aaff; border-left: 8px solid #00ffff;">
-                <div id="railgun-charge-fill" style="height: 100%; width: 100%; background: #00ffff; transition: width 0.1s; box-shadow: 0 0 10px #00ffff;"></div>
+
+            <div class="sys-panel railgun-bar-shell">
+                <div id="railgun-charge-fill"></div>
             </div>
         </div>
-        
+
         <!-- GAME OVER -->
-        <div id="game-over" class="sys-panel">
-            <div class="unskew">
+        <div id="game-over" class="sys-panel hidden">
+            <div class="unskew dialog-inner">
                 <h1 class="sys-text-main">АД ПОБЕДИЛ</h1>
-                <div class="sys-text-sub" style="font-size:24px; margin:20px 0; color:#ffff00;">РОБОТ V1 УНИЧТОЖЕН</div>
-                <div id="final-score" class="sys-text-main" style="font-size:28px; margin: 30px 0;"></div>
-                <button onclick="restartGame()">ПЕРЕЗАПУСТИТЬ ОЧИСТКУ</button>
-                <div class="sys-text-sub" style="margin-top:40px; font-size:12px; opacity:0.6;">НАЖМИТЕ ESC ЧТОБЫ ВЫЙТИ В МЕНЮ</div>
+                <div class="sys-text-sub dialog-sub">РОБОТ V1 УНИЧТОЖЕН</div>
+                <div id="final-score" class="sys-text-main"></div>
+                <button type="button" id="restart-btn">ПЕРЕЗАПУСТИТЬ ОЧИСТКУ</button>
+                <div class="sys-text-sub dialog-hint">НАЖМИТЕ ESC ЧТОБЫ ВЫЙТИ В МЕНЮ</div>
             </div>
         </div>
-        
+
         <!-- ВСТУПЛЕНИЕ -->
-        <div id="intro-screen">
+        <div id="intro-screen" class="hidden">
             <div id="intro-frame-1">
                 <div class="intro-line sys-panel" id="line-1">
-                    <div class="unskew sys-text-main" style="font-size: 42px;">ЧЕЛОВЕЧЕСТВО ВЫМЕРЛО</div>
-                </div><br>
+                    <div class="unskew sys-text-main">ЧЕЛОВЕЧЕСТВО ВЫМЕРЛО</div>
+                </div>
                 <div class="intro-line sys-panel" id="line-2">
-                    <div class="unskew sys-text-main" style="font-size: 42px;">КРОВЬ — ЭТО ТОПЛИВО</div>
-                </div><br>
+                    <div class="unskew sys-text-main">КРОВЬ — ЭТО ТОПЛИВО</div>
+                </div>
                 <div class="intro-line sys-panel" id="line-3">
-                    <div class="unskew sys-text-main" style="font-size: 42px;">АД ПОЛОН</div>
+                    <div class="unskew sys-text-main">АД ПОЛОН</div>
                 </div>
             </div>
-            
-            <div id="intro-frame-2" style="display:none; flex-direction:column; align-items:center;">
-                <div class="sys-panel" style="padding: 40px 80px;">
-                    <div class="unskew">
-                        <div class="sys-text-sub" style="font-size:28px; color:#00ffff; margin-bottom:30px;">АЙДИ: <span class="sys-text-main">V1</span></div>
-                        <div class="sys-text-sub" style="font-size:28px; color:#00ffff;">ТЕКУЩЕЕ ЗАДАНИЕ:</div>
-                        <div class="sys-text-main" style="font-size:52px; margin-top:30px;">НАЙТИ ОРУЖИЕ</div>
-                    </div>
+
+            <div id="intro-frame-2" class="sys-panel hidden">
+                <div class="unskew intro-task-inner">
+                    <div class="sys-text-sub intro-id">АЙДИ: <span class="sys-text-main">V1</span></div>
+                    <div class="sys-text-sub intro-id">ТЕКУЩЕЕ ЗАДАНИЕ:</div>
+                    <div class="sys-text-main intro-objective">НАЙТИ ОРУЖИЕ</div>
                 </div>
             </div>
-            
-            <div class="sys-text-sub" style="position:absolute; bottom:60px; font-size:16px; opacity:0.8;">
+
+            <div class="sys-text-sub intro-skip">
                 НАЖМИТЕ ЛЮБУЮ КЛАВИШУ ДЛЯ ПРОПУСКА
             </div>
         </div>
 
         <!-- ГЛАВНОЕ МЕНЮ -->
         <div id="main-menu">
-            <div class="sys-panel" style="padding: 60px 100px;">
-                <div class="unskew" style="display: flex; flex-direction: column; align-items: center;">
-                    <h1 class="sys-text-main" style="font-size: 100px;">V1</h1>
+            <div class="sys-panel menu-panel">
+                <div class="unskew menu-inner">
+                    <h1 class="sys-text-main menu-title">V1</h1>
                     <div class="sys-text-sub subtitle">ОЧИСТИТЕЛЬ АДА</div>
-                    
-                    <button onclick="startGameFromMenu()" style="font-size: 28px; padding: 25px 60px; margin-bottom: 25px;">
+
+                    <button type="button" id="start-btn" class="menu-btn-primary">
                         НАЧАТЬ БЕСКОНЕЧНУЮ ОЧИСТКУ
                     </button>
-                    
-                    <button onclick="openDocs()" style="font-size: 20px; padding: 18px 50px; background: linear-gradient(90deg, rgba(0,40,60,0.9), rgba(0,120,160,0.9)); border-left: 8px solid #00ffff; border-top-color: #00aaff; border-bottom-color: #00aaff; box-shadow: 0 0 30px #00aaff, inset 0 0 15px #00ffff; margin-bottom: 50px;">
-                        📜 АРХИВ АДА • ДОКУМЕНТАЦИЯ
+
+                    <button type="button" id="docs-btn" class="menu-btn-docs">
+                        АРХИВ АДА • ДОКУМЕНТАЦИЯ
                     </button>
-                    
-                    <div class="sys-text-sub" style="font-size: 16px; opacity: 0.9;">
+
+                    <div class="sys-text-sub menu-footer">
                         АД ЖДЁТ • БЕСКОНЕЧНЫЙ РЕЖИМ
                     </div>
                 </div>
             </div>
         </div>
-        
-        <!-- ==================== ДОКУМЕНТАЦИЯ ==================== -->
-        <div id="docs-screen">
-            <div class="docs-container sys-panel">
-                <div class="unskew">
-                    <div style="text-align: center; margin-bottom: 40px;">
-                        <h1 class="sys-text-main" style="font-size: 56px;">АРХИВ ОЧИСТИТЕЛЯ</h1>
-                        <div class="sys-text-sub" style="font-size:20px; margin-top: 15px;">V1 • БЕСТИАРИЙ И АРСЕНАЛ</div>
-                    </div>
-                    
+
+        <!-- ==================== ДОКУМЕНТАЦИЯ (АРХИВ) ==================== -->
+        <div id="docs-screen" class="hidden" role="dialog" aria-modal="true" aria-label="Архив очистителя">
+            <div class="docs-container">
+                <div class="docs-header">
+                    <h1 class="sys-text-main docs-title">АРХИВ ОЧИСТИТЕЛЯ</h1>
+                    <div class="sys-text-sub docs-subtitle">V1 • БЕСТИАРИЙ И АРСЕНАЛ</div>
+
                     <div class="tabs">
-                        <button class="tab-btn active" id="tab-btn-0" onclick="showDocsTab(0)">ОРУЖИЯ</button>
-                        <button class="tab-btn" id="tab-btn-1" onclick="showDocsTab(1)">ВРАГИ + ЯРОСТЬ</button>
+                        <button type="button" class="tab-btn active" id="tab-btn-0" data-tab="0">ОРУЖИЯ</button>
+                        <button type="button" class="tab-btn" id="tab-btn-1" data-tab="1">ВРАГИ + ЯРОСТЬ</button>
                     </div>
-                    
+                </div>
+
+                <div class="docs-scroll" id="docs-scroll">
                     <!-- TAB ОРУЖИЯ -->
                     <div id="tab-content-0" class="tab-content active">
                         <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px; color:#00ff00; text-shadow: 0 0 20px #00ff00;">МЕХАНИЧЕСКАЯ РУКА: ХЛЫСТ &amp; БЛИЖНИЙ БОЙ</h2>
-                            <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
-                                <div style="flex:1;">
-                                    <div class="stat" style="border-left-color: #00ff00;"><span class="sys-text-sub">ХЛЫСТ [E]:</span> <span class="sys-text-main" style="font-size: 16px; color: #00ff00;">ПРИТЯГИВАНИЕ</span></div>
-                                    <div class="stat" style="border-left-color: #33ccff;"><span class="sys-text-sub">УДАР [F]:</span> <span class="sys-text-main" style="font-size: 16px; color: #33ccff;">КУЛАК FEEDBACKER</span></div>
-                                    <div class="stat" style="border-left-color: #ffff00;"><span class="sys-text-sub">ПАРИРОВАНИЕ:</span> <span class="sys-text-main" style="font-size: 16px; color: #ffff00;">F В ПУЛЮ / МОНЕТУ</span></div>
+                            <h2 class="sys-text-main doc-heading green">МЕХАНИЧЕСКАЯ РУКА: ХЛЫСТ И БЛИЖНИЙ БОЙ</h2>
+                            <div class="doc-grid">
+                                <div class="doc-col">
+                                    <div class="stat stat-green">
+                                        <span class="stat-label">ХЛЫСТ [E]:</span>
+                                        <span class="stat-value green-text">ПРИТЯГИВАНИЕ</span>
+                                    </div>
+                                    <div class="stat stat-cyan">
+                                        <span class="stat-label">УДАР [F]:</span>
+                                        <span class="stat-value cyan-text">КУЛАК FEEDBACKER</span>
+                                    </div>
+                                    <div class="stat stat-yellow">
+                                        <span class="stat-label">ПАРИРОВАНИЕ:</span>
+                                        <span class="stat-value yellow-text">F В ПУЛЮ / МОНЕТУ</span>
+                                    </div>
                                 </div>
-                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0); border-left-color: #00ff00; box-shadow: 0 0 40px #005500, inset 0 0 20px #00ff00;">
-                                    <div class="unskew">
-                                        <div class="sys-text-main" style="font-size:32px; text-shadow: 0 0 15px #00ff00, 0 0 30px #00aa00;">ОТРАЖЕНИЕ</div>
-                                        <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px; color: #88ff88;">Нажмите [F], чтобы совершить удар кулаком. Удар наносит урон врагам. Если ударить по летящей вражеской пуле или монетке, они спарируются, станут разрушительными снарядами, полетят в направлении прицела, восполнят 100 HP и добавят +500 Стиля!</div>
+                                <div class="doc-callout callout-green">
+                                    <div class="sys-text-main callout-title green">ОТРАЖЕНИЕ</div>
+                                    <p class="doc-desc green-soft">
+                                        Нажмите [F], чтобы совершить удар кулаком. Удар наносит урон врагам. Если ударить по летящей вражеской пуле или монетке, они спарируются, станут разрушительными снарядами, полетят в направлении прицела, восполнят 100 HP и добавят +500 Стиля!
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading yellow">1. РЕВОЛЬВЕР</h2>
+                            <div class="doc-stack">
+                                <div class="doc-grid">
+                                    <div class="doc-col">
+                                        <div class="stat">
+                                            <span class="stat-label">ВАРИАНТ:</span>
+                                            <span class="stat-value">БАЗОВЫЙ</span>
+                                        </div>
+                                        <div class="stat">
+                                            <span class="stat-label">УРОН:</span>
+                                            <span class="stat-value">48</span>
+                                        </div>
+                                    </div>
+                                    <div class="doc-callout">
+                                        <p class="doc-desc">Стандартный протокол. Высокая точность.</p>
+                                    </div>
+                                </div>
+
+                                <div class="doc-divider"></div>
+
+                                <div class="doc-grid">
+                                    <div class="doc-col">
+                                        <div class="stat stat-yellow">
+                                            <span class="stat-label">ВАРИАНТ:</span>
+                                            <span class="stat-value yellow-text">МАРКСМАН</span>
+                                        </div>
+                                        <div class="stat">
+                                            <span class="stat-label">УРОН:</span>
+                                            <span class="stat-value">32</span>
+                                        </div>
+                                        <div class="stat">
+                                            <span class="stat-label">ПКМ:</span>
+                                            <span class="stat-value yellow-text">МОНЕТА</span>
+                                        </div>
+                                    </div>
+                                    <div class="doc-callout callout-yellow">
+                                        <p class="doc-desc">Бросает монету. Попадание в монету рикошетит во врага с x2 уроном и автонаведением. Можно также ударить монету кулаком! Переключение варианта: повторное нажатие [1].</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px; color:#ffff00;">1. РЕВОЛЬВЕР</h2>
-                            <div style="display:flex; gap:20px; flex-direction:column; margin-top: 20px;">
-                                <div style="display:flex; gap:30px; align-items:start;">
-                                    <div style="flex:1;">
-                                        <div class="stat"><span class="sys-text-sub">ВАРИАНТ:</span> <span class="sys-text-main" style="font-size: 18px;">БАЗОВЫЙ</span></div>
-                                        <div class="stat"><span class="sys-text-sub">УРОН:</span> <span class="sys-text-main" style="font-size: 18px;">48</span></div>
+                            <h2 class="sys-text-main doc-heading">2. ДРОБОВИК</h2>
+                            <div class="doc-grid">
+                                <div class="doc-col">
+                                    <div class="stat">
+                                        <span class="stat-label">УРОН (ПЕЛЛЕТ):</span>
+                                        <span class="stat-value">26×8</span>
                                     </div>
-                                    <div class="sys-panel" style="flex:1; padding:15px; text-align:center;">
-                                        <div class="unskew">
-                                            <div class="sys-text-sub" style="font-size:12px;">Стандартный протокол. Высокая точность.</div>
-                                        </div>
+                                    <div class="stat">
+                                        <span class="stat-label">СКОРОСТЬ:</span>
+                                        <span class="stat-value">480 МС</span>
                                     </div>
-                                </div>
-                                <div style="display:flex; gap:30px; align-items:start; border-top: 1px solid rgba(255,255,255,0.1); padding-top:15px;">
-                                    <div style="flex:1;">
-                                        <div class="stat" style="border-left-color: #ffff00;"><span class="sys-text-sub">ВАРИАНТ:</span> <span class="sys-text-main" style="font-size: 18px; color:#ffff00;">МАРКСМАН</span></div>
-                                        <div class="stat"><span class="sys-text-sub">ПКМ:</span> <span class="sys-text-main" style="font-size: 18px;">МОНЕТА</span></div>
-                                    </div>
-                                    <div class="sys-panel" style="flex:1; padding:15px; text-align:center; box-shadow: inset 0 0 15px rgba(255,255,0,0.2);">
-                                        <div class="unskew">
-                                            <div class="sys-text-sub" style="font-size:12px;">Бросает монету. Попадание в монету рикошетит в врага с x2 уроном и автонаведением. Можно также ударить монету кулаком!</div>
-                                        </div>
+                                    <div class="stat">
+                                        <span class="stat-label">РАЗБРОС:</span>
+                                        <span class="stat-value">ВЫСОКИЙ</span>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-                        
-                        <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px;">2. ДРОБОВИК</h2>
-                            <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
-                                <div style="flex:1;">
-                                    <div class="stat"><span class="sys-text-sub">УРОН (ПЕЛЛЕТ):</span> <span class="sys-text-main" style="font-size: 18px;">26x8</span></div>
-                                    <div class="stat"><span class="sys-text-sub">СКОРОСТЬ:</span> <span class="sys-text-main" style="font-size: 18px;">480 мс</span></div>
-                                    <div class="stat"><span class="sys-text-sub">РАЗБРОС:</span> <span class="sys-text-main" style="font-size: 18px;">ВЫСОКИЙ</span></div>
-                                </div>
-                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0);">
-                                    <div class="unskew">
-                                        <div class="sys-text-main" style="font-size:32px;">DPS ≈ 433</div>
-                                        <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px;">Идеально в упор против толпы демонов.</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px; color:#00ffff; text-shadow: 0 0 20px #00ffff;">3. ГВОЗДЕМЁТ</h2>
-                            <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
-                                <div style="flex:1;">
-                                    <div class="stat"><span class="sys-text-sub">УРОН:</span> <span class="sys-text-main" style="font-size: 18px;">14</span></div>
-                                    <div class="stat"><span class="sys-text-sub">СКОРОСТЬ:</span> <span class="sys-text-main" style="font-size: 18px;">38 мс</span></div>
-                                    <div class="stat"><span class="sys-text-sub">РАЗБРОС:</span> <span class="sys-text-main" style="font-size: 18px;">ВЫСОКИЙ</span></div>
-                                </div>
-                                <div class="sys-panel blue-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0);">
-                                    <div class="unskew">
-                                        <div class="sys-text-main" style="font-size:32px;">DPS ≈ 368</div>
-                                        <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px;">Контроль толпы шквальным огнём металлических гвоздей.</div>
-                                    </div>
+                                <div class="doc-callout">
+                                    <div class="sys-text-main callout-title">DPS ≈ 433</div>
+                                    <p class="doc-desc">Идеально в упор против толпы демонов.</p>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px; color:#0088ff; text-shadow: 0 0 20px #0088ff;">4. РЕЙЛГАН</h2>
-                            <div style="display:flex; gap:30px; align-items:start; margin-top: 20px;">
-                                <div style="flex:1;">
-                                    <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">УРОН:</span> <span class="sys-text-main" style="font-size: 18px; color: #0088ff;">200</span></div>
-                                    <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">ЗАРЯДКА:</span> <span class="sys-text-main" style="font-size: 18px;">12 СЕК</span></div>
-                                    <div class="stat" style="border-left-color: #0088ff;"><span class="sys-text-sub">ОСОБЕННОСТЬ:</span> <span class="sys-text-main" style="font-size: 18px;">ПРОБИТИЕ</span></div>
-                                </div>
-                                <div class="sys-panel" style="flex:1; padding:25px; text-align:center; transform: skewX(-5deg) translateZ(0); border-left-color: #0088ff; box-shadow: 0 0 40px #0055ff, inset 0 0 20px #0088ff;">
-                                    <div class="unskew">
-                                        <div class="sys-text-main" style="font-size:32px; text-shadow: 0 0 15px #0088ff, 0 0 30px #0055ff;">МАКРО-УРОН</div>
-                                        <div class="sys-text-sub" style="font-size:12px; line-height: 1.8; margin-top:15px; color: #88ccff;">Разрушительный луч, пронзающий демонов. Заряжается в фоновом режиме.</div>
+                            <h2 class="sys-text-main doc-heading cyan">3. ГВОЗДЕМЁТ</h2>
+                            <div class="doc-grid">
+                                <div class="doc-col">
+                                    <div class="stat stat-cyan">
+                                        <span class="stat-label">УРОН:</span>
+                                        <span class="stat-value">14</span>
                                     </div>
+                                    <div class="stat stat-cyan">
+                                        <span class="stat-label">СКОРОСТЬ:</span>
+                                        <span class="stat-value">38 МС</span>
+                                    </div>
+                                    <div class="stat stat-cyan">
+                                        <span class="stat-label">РАЗБРОС:</span>
+                                        <span class="stat-value">ВЫСОКИЙ</span>
+                                    </div>
+                                </div>
+                                <div class="doc-callout callout-cyan">
+                                    <div class="sys-text-main callout-title cyan">DPS ≈ 368</div>
+                                    <p class="doc-desc">Контроль толпы шквальным огнём металлических гвоздей.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading blue">4. РЕЙЛГАН</h2>
+                            <div class="doc-grid">
+                                <div class="doc-col">
+                                    <div class="stat stat-blue">
+                                        <span class="stat-label">УРОН:</span>
+                                        <span class="stat-value blue-text">200</span>
+                                    </div>
+                                    <div class="stat stat-blue">
+                                        <span class="stat-label">ЗАРЯДКА:</span>
+                                        <span class="stat-value">12 СЕК</span>
+                                    </div>
+                                    <div class="stat stat-blue">
+                                        <span class="stat-label">ОСОБЕННОСТЬ:</span>
+                                        <span class="stat-value">ПРОБИТИЕ</span>
+                                    </div>
+                                </div>
+                                <div class="doc-callout callout-blue">
+                                    <div class="sys-text-main callout-title blue">МАКРО-УРОН</div>
+                                    <p class="doc-desc blue-soft">Разрушительный луч, пронзающий демонов. Заряжается в фоновом режиме.</p>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- TAB ВРАГИ + ЯРОСТЬ -->
                     <div id="tab-content-1" class="tab-content">
                         <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px;">МЕХАНИКА ЯРОСТИ (ENRAGE)</h2>
-                            <div class="sys-text-sub" style="font-size:14px; line-height:2; margin-top:20px; margin-bottom:20px; text-transform: uppercase;">
-                                Каждый враг имеет шанс на <span class="sys-text-main" style="font-size: 16px;">ЯРОСТЬ</span>. Шанс растёт с каждой волной.<br>
-                                ШАНС = min(78%, 6% + (волна−1) × 3.7%)
+                            <h2 class="sys-text-main doc-heading">МЕХАНИКА ЯРОСТИ (ENRAGE)</h2>
+                            <p class="doc-desc">
+                                Каждый враг имеет шанс на <span class="yellow-text">ЯРОСТЬ</span>. Шанс растёт с каждой волной.
+                            </p>
+                            <div class="formula-box">
+                                ШАНС = min(78%, 6% + (волна − 1) × 3.7%)
                             </div>
-                            
-                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
-                                <div class="stat"><span class="sys-text-sub">Здоровье:</span> <span class="sys-text-main" style="font-size:18px;">× 2.3</span></div>
-                                <div class="stat"><span class="sys-text-sub">Скорость:</span> <span class="sys-text-main" style="font-size:18px;">× 1.16</span></div>
-                                <div class="stat"><span class="sys-text-sub">Урон:</span> <span class="sys-text-main" style="font-size:18px;">× 1.42</span></div>
-                                <div class="stat"><span class="sys-text-sub">Размер:</span> <span class="sys-text-main" style="font-size:18px;">× 1.09</span></div>
+
+                            <div class="enrage-grid">
+                                <div class="stat">
+                                    <span class="stat-label">ЗДОРОВЬЕ:</span>
+                                    <span class="stat-value">× 2.3</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="stat-label">СКОРОСТЬ:</span>
+                                    <span class="stat-value">× 1.16</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="stat-label">УРОН:</span>
+                                    <span class="stat-value">× 1.42</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="stat-label">РАЗМЕР:</span>
+                                    <span class="stat-value">× 1.09</span>
+                                </div>
                             </div>
                         </div>
-                        
+
                         <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px;">ФИЛЬТ (МЕЛЕЕ)</h2>
+                            <h2 class="sys-text-main doc-heading">ФИЛЬТ (МЕЛЕЕ)</h2>
                             <div class="enemy-type">
-                                <div class="unskew">
-                                    <div class="sys-text-sub" style="margin-bottom:18px; line-height: 1.8;">Быстрые рукопашные демоны. Бегут прямо на V1 и бьют при контакте. Самые массовые враги. Легко умирают, но в ярости крайне опасны.</div>
-                                    <div class="stat">Базовое HP: 19 + ⌊волна × 3.7⌋</div>
-                                    <div class="stat">Базовый урон: 8 + ⌊волна × 0.7⌋</div>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px; color: #cc66ff; text-shadow: 0 0 20px #cc66ff;">STRAY (ДАЛЬНОБОЙНЫЙ)</h2>
-                            <div class="enemy-type" style="border-left-color: #cc66ff;">
-                                <div class="unskew">
-                                    <div class="sys-text-sub" style="margin-bottom:18px; line-height: 1.8;">Держат дистанцию, стреляют энергетическими снарядами. Умный ИИ. Стараются держать дистанцию 265–460 px.</div>
-                                    <div class="stat">Базовое HP: 33 + ⌊волна × 5.4⌋</div>
-                                    <div class="stat">Урон пули: 16 + волна × 1.6</div>
+                                <p class="doc-desc">Быстрые рукопашные демоны. Бегут прямо на V1 и бьют при контакте. Самые массовые враги. Легко умирают, но в ярости крайне опасны.</p>
+                                <div class="enemy-stats">
+                                    <div class="stat"><span class="stat-label">Базовое HP:</span> <span class="stat-value">19 + ⌊волна × 3.7⌋</span></div>
+                                    <div class="stat"><span class="stat-label">Базовый урон:</span> <span class="stat-value">8 + ⌊волна × 0.7⌋</span></div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="doc-section">
-                            <h2 class="sys-text-main" style="font-size: 28px; color: #ff55ff; text-shadow: 0 0 20px #ff55ff;">SCHISM (ШИЗМ)</h2>
-                            <div class="enemy-type" style="border-left-color: #ff55ff; background: linear-gradient(90deg, rgba(40,0,50,0.9), rgba(100,0,120,0.8));">
-                                <div class="unskew">
-                                    <div class="sys-text-sub" style="margin-bottom:18px; line-height: 1.8;">Двуглавые деформированные демоны. Наносят высокий урон, стреляя веером из 3 фиолетовых сфер горизонтально. Заметно прочнее обычных Stray.</div>
-                                    <div class="stat">Базовое HP: 48 + ⌊волна × 5.8⌋</div>
-                                    <div class="stat">Урон сфер: 13 + волна × 1.3</div>
+                            <h2 class="sys-text-main doc-heading purple">STRAY (ДАЛЬНОБОЙНЫЙ)</h2>
+                            <div class="enemy-type enemy-purple">
+                                <p class="doc-desc">Держат дистанцию, стреляют энергетическими снарядами. Умный ИИ. Стараются держать дистанцию 265–460 px. Появляются со 2-й волны.</p>
+                                <div class="enemy-stats">
+                                    <div class="stat stat-purple"><span class="stat-label">Базовое HP:</span> <span class="stat-value">33 + ⌊волна × 5.4⌋</span></div>
+                                    <div class="stat stat-purple"><span class="stat-label">Урон пули:</span> <span class="stat-value">16 + волна × 1.6</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="doc-section">
+                            <h2 class="sys-text-main doc-heading magenta">SCHISM (ШИЗМ)</h2>
+                            <div class="enemy-type enemy-magenta">
+                                <p class="doc-desc">Двуглавые деформированные демоны. Наносят высокий урон, стреляя веером из 3 фиолетовых сфер. Заметно прочнее обычных Stray. Появляются с 3-й волны.</p>
+                                <div class="enemy-stats">
+                                    <div class="stat stat-magenta"><span class="stat-label">Базовое HP:</span> <span class="stat-value">48 + ⌊волна × 5.8⌋</span></div>
+                                    <div class="stat stat-magenta"><span class="stat-label">Урон сфер:</span> <span class="stat-value">13 + волна × 1.3</span></div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    
-                    <div style="text-align:center; margin-top:50px;">
-                        <button onclick="closeDocs()">ЗАКРЫТЬ АРХИВ</button>
-                    </div>
+                </div>
+
+                <div class="docs-footer">
+                    <button type="button" id="docs-close-btn">ЗАКРЫТЬ АРХИВ</button>
                 </div>
             </div>
         </div>
-        
+
         <!-- ЭКРАН ПАУЗЫ -->
-        <div id="pause-screen">
-            <div class="sys-panel" style="padding: 50px 80px; text-align: center;">
-                <div class="unskew">
-                    <h1 class="sys-text-main" style="font-size: 82px;">ПАУЗА</h1>
-                    <div class="sys-text-sub" style="font-size: 20px; margin-top: 30px;">НАЖМИТЕ [P] ЧТОБЫ ПРОДОЛЖИТЬ ОЧИСТКУ</div>
+        <div id="pause-screen" class="hidden">
+            <div class="sys-panel pause-panel">
+                <div class="unskew dialog-inner">
+                    <h1 class="sys-text-main pause-title">ПАУЗА</h1>
+                    <div class="sys-text-sub pause-sub">НАЖМИТЕ [P] ЧТОБЫ ПРОДОЛЖИТЬ ОЧИСТКУ</div>
                 </div>
             </div>
         </div>
 
-        <!-- КРЕДИТ АНИМАЦИОННЫЙ (Оригинал-эталон, переведенный на базовые классы) -->
+        <!-- КРЕДИТ АНИМАЦИОННЫЙ -->
         <div id="credit" class="sys-panel">
-            <div class="unskew" style="text-align: right;">
-                <div class="sys-text-sub" style="margin-bottom: 8px;">СИСТЕМА РАЗРАБОТАНА</div>
-                <div class="sys-text-main" style="font-size: 32px;">FOXVUK</div>
+            <div class="unskew credit-inner">
+                <div class="sys-text-sub credit-label">СИСТЕМА РАЗРАБОТАНА</div>
+                <div class="sys-text-main credit-name">FOXVUK</div>
             </div>
         </div>
-        
+
         <div class="scanlines"></div>
     </div>
 

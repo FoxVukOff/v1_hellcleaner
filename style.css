@@ -447,6 +447,125 @@ canvas {
     white-space: nowrap;
 }
 
+.coin-hud {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px;
+    background: linear-gradient(90deg, rgba(28, 18, 0, 0.92), rgba(52, 34, 0, 0.86));
+    border-top: 2px solid #886600;
+    border-bottom: 2px solid #886600;
+    border-left: 6px solid #ffdd33;
+    box-shadow: 0 0 18px rgba(255, 200, 0, 0.35), inset 0 0 10px rgba(255, 190, 0, 0.18);
+    transform: skewX(-10deg);
+    transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    pointer-events: none;
+}
+
+.coin-hud.compact {
+    opacity: 0.62;
+    transform: skewX(-10deg) scale(0.86);
+    border-left-color: #aa8822;
+    box-shadow: 0 0 8px rgba(255, 190, 0, 0.15);
+}
+
+.coin-hud.empty {
+    border-left-color: #ff4400;
+    box-shadow: 0 0 16px rgba(255, 68, 0, 0.45), inset 0 0 10px rgba(255, 68, 0, 0.2);
+}
+
+.coin-hud-label {
+    font-size: 8px;
+    color: #ffdd77;
+    letter-spacing: 1px;
+    transform: skewX(10deg);
+    white-space: nowrap;
+}
+
+.coin-pips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.coin-pip {
+    position: relative;
+    width: 34px;
+    height: 12px;
+    background: rgba(10, 6, 0, 0.92);
+    border: 1px solid #664d00;
+    overflow: hidden;
+    box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.9);
+}
+
+.coin-pip-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ff9900, #ffdd33 65%, #ffffaa);
+    transition: none;
+}
+
+.coin-pip.ready {
+    border-color: #ffff88;
+    box-shadow: 0 0 10px rgba(255, 221, 51, 0.85), inset 0 0 4px rgba(255, 255, 180, 0.5);
+}
+
+.coin-pip.ready .coin-pip-fill {
+    width: 100%;
+    background: linear-gradient(90deg, #ffcc00, #ffff88);
+}
+
+.coin-pip.recharging {
+    border-color: #ddaa22;
+    box-shadow: 0 0 6px rgba(255, 180, 0, 0.4);
+}
+
+.coin-pip.recharging .coin-pip-fill {
+    background: linear-gradient(90deg, #cc6600, #ffbb22 80%, #ffffcc);
+    box-shadow: 2px 0 8px #ffffaa;
+}
+
+.coin-count-text {
+    font-size: 9px;
+    color: #ffff88;
+    text-shadow: 0 0 8px #ffaa00;
+    min-width: 28px;
+    text-align: right;
+    transform: skewX(10deg);
+}
+
+.coin-hud.empty .coin-count-text {
+    color: #ff7744;
+    text-shadow: 0 0 8px #ff2200;
+}
+
+.slot-coin-pips {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 1px;
+}
+
+.mini-coin-pip {
+    width: 8px;
+    height: 5px;
+    background: rgba(20, 12, 0, 0.9);
+    border: 1px solid #554000;
+    display: inline-block;
+}
+
+.mini-coin-pip.ready {
+    background: #ffdd33;
+    border-color: #ffffaa;
+    box-shadow: 0 0 6px #ffdd33;
+}
+
+.mini-coin-pip.recharging {
+    background: #aa6600;
+    border-color: #ffbb33;
+}
+
 .weapon-row {
     width: 100%;
     display: flex;
@@ -1938,6 +2057,30 @@ h1 {
 
     .weapon-row {
         gap: 6px;
+    }
+
+    .coin-hud {
+        gap: 7px;
+        padding: 5px 10px;
+    }
+
+    .coin-hud-label {
+        font-size: 7px;
+    }
+
+    .coin-pip {
+        width: 24px;
+        height: 10px;
+    }
+
+    .coin-count-text {
+        font-size: 8px;
+        min-width: 24px;
+    }
+
+    .mini-coin-pip {
+        width: 6px;
+        height: 4px;
     }
 
     #slot-whiplash {

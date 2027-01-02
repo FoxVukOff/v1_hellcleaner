@@ -95,6 +95,16 @@
 
         <!-- WEAPONS -->
         <div id="weapon-info" class="hidden">
+            <div id="coin-hud" class="coin-hud" aria-label="Заряд монет">
+                <span class="sys-text-sub coin-hud-label">МОНЕТЫ</span>
+                <div class="coin-pips">
+                    <div class="coin-pip ready"><div class="coin-pip-fill"></div></div>
+                    <div class="coin-pip ready"><div class="coin-pip-fill"></div></div>
+                    <div class="coin-pip ready"><div class="coin-pip-fill"></div></div>
+                    <div class="coin-pip ready"><div class="coin-pip-fill"></div></div>
+                </div>
+                <span id="coin-count-text" class="sys-text-main coin-count-text">4/4</span>
+            </div>
             <div id="variant-display" class="sys-text-main"></div>
             <div class="weapon-row">
                 <!-- WHIPLASH SLOT -->
@@ -113,6 +123,12 @@
                     <div class="unskew slot-inner">
                         <div class="sys-text-main slot-num">1</div>
                         <div class="sys-text-sub slot-label">РЕВОЛЬВЕР</div>
+                        <div class="slot-coin-pips" id="slot-coin-pips">
+                            <span class="mini-coin-pip ready"></span>
+                            <span class="mini-coin-pip ready"></span>
+                            <span class="mini-coin-pip ready"></span>
+                            <span class="mini-coin-pip ready"></span>
+                        </div>
                     </div>
                 </div>
 
@@ -267,7 +283,7 @@
                                         Попадание кулаком по вражеской сфере отражает её со скоростью 34 (пробитие, 160 урона, <span class="yellow-text">+100 HP</span>, <span class="yellow-text">+500 стиля</span>). Удар по монете — <span class="yellow-text">220 урона</span> с автонаведением!
                                     </p>
                                     <p class="doc-desc green-soft">
-                                        Крюк <span class="green-text">[E]</span> притягивает и оглушает рядовых врагов (босса не тянет, но даёт +40 стиля).
+                                        Крюк <span class="green-text">[E]</span> притягивает и оглушает рядовых врагов (босса не тянет, но даёт +40 стиля). Попадание хлыстом по монете подбрасывает её к V1, сбрасывает таймер и сразу открывает окно <span class="yellow-text">SPLITSHOT</span> (КД 220 мс — можно жонглировать и добивать <span class="cyan-text">[F]</span>!).
                                     </p>
                                 </div>
                             </div>
@@ -310,13 +326,13 @@
                                             <span class="stat-value">32 / 195 МС</span>
                                         </div>
                                         <div class="stat stat-yellow">
-                                            <span class="stat-label">МОНЕТА [ПКМ]:</span>
-                                            <span class="stat-value yellow-text">КД 800 МС • ×2</span>
+                                            <span class="stat-label">МОНЕТЫ [ПКМ]:</span>
+                                            <span class="stat-value yellow-text">4 ШТ • 4С ПО ОДНОЙ</span>
                                         </div>
                                     </div>
                                     <div class="doc-callout callout-yellow">
-                                        <div class="sys-text-main callout-title yellow">РИКОШЕТ И FISTFUL</div>
-                                        <p class="doc-desc">Бросок монеты вперёд на 50 кадров. Выстрел в монету удваивает урон пули, ускоряет её в 1.5× и автоматически наводит на ближайшего врага (до 900 px). Удар кулаком <span class="yellow-text">[F]</span> даёт пробивной <span class="yellow-text">220</span> урона и +350 стиля.</p>
+                                        <div class="sys-text-main callout-title yellow">РИКОШЕТ, SPLITSHOT И ХЛЫСТ</div>
+                                        <p class="doc-desc">Запас до 4 монет (последовательная перезарядка 4 сек на монету), бросок наследует скорость V1. Выстрел в монету даёт ×2 урона и автонаведение (и цепляется по другим монетам!). В момент золотой вспышки срабатывает <span class="yellow-text">SPLITSHOT</span> — 2 рикошета по разным целям. Хлыст <span class="green-text">[E]</span> подбрасывает монету и сбрасывает таймер, а кулак <span class="yellow-text">[F]</span> даёт пробивной <span class="yellow-text">220</span> урона и +350 стиля.</p>
                                     </div>
                                 </div>
                             </div>

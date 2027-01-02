@@ -32,6 +32,11 @@
         styleBarFill: document.getElementById('style-bar-fill'),
         styleLogBox: document.getElementById('style-log-box'),
         weaponInfo: document.getElementById('weapon-info'),
+        coinHud: document.getElementById('coin-hud'),
+        coinCountText: document.getElementById('coin-count-text'),
+        coinPips: Array.from(document.querySelectorAll('#coin-hud .coin-pip')),
+        coinPipFills: Array.from(document.querySelectorAll('#coin-hud .coin-pip-fill')),
+        miniCoinPips: Array.from(document.querySelectorAll('#slot-coin-pips .mini-coin-pip')),
         variantDisplay: document.getElementById('variant-display'),
         weaponSlots: Array.from(document.querySelectorAll('.weapon-slot:not(#slot-whiplash)')),
         railgunChargeFill: document.getElementById('railgun-charge-fill'),
@@ -195,6 +200,7 @@
 
     const player = {
         x: 0, y: 0,
+        vx: 0, vy: 0,
         radius: 32,
         speed: 9.2,
         health: 280,
@@ -211,7 +217,22 @@
         state: 'idle',
         target: null,
         cooldownEnd: 0,
-        cooldownDuration: 500
+        cooldownDuration: 500,
+        shortCooldown: false
+    };
+
+    const COIN_MAX = 4;
+    const COIN_RECHARGE_MS = 4000;
+    const COIN_THROW_CD_MS = 180;
+    const COIN_LIFE_FRAMES = 165;
+    const COIN_SPLIT_START = 21;
+    const COIN_SPLIT_END = 58;
+    const WHIPLASH_COIN_CD_MS = 220;
+
+    const coinPool = {
+        count: COIN_MAX,
+        rechargeStart: 0,
+        lastThrow: 0
     };
 
     let pedestalX = 0;
@@ -565,9 +586,14 @@
             playTone(2080, 2620, 0.14, 'sine', 0.22);
             playTone(4160, 3820, 0.18, 'sine', 0.09, 0.015);
         },
-        coinRicochet() {
-            playTone(2460, 2980, 0.16, 'sine', 0.26);
-            playTone(3690, 4200, 0.22, 'sine', 0.14, 0.02);
+        coinGlint() {
+            playTone(3520, 4400, 0.08, 'sine', 0.12);
+            playTone(5280, 4800, 0.07, 'triangle', 0.06, 0.015);
+        },
+        coinRicochet(isSplit) {
+            playTone(isSplit ? 2680 : 2460, isSplit ? 3420 : 2980, 0.16, 'sine', isSplit ? 0.3 : 0.26);
+            playTone(isSplit ? 4180 : 3690, isSplit ? 4960 : 4200, 0.22, 'sine', isSplit ? 0.18 : 0.14, 0.02);
+            if (isSplit) playTone(1860, 2480, 0.18, 'triangle', 0.14, 0.01);
             playTone(540, 120, 0.08, 'sawtooth', 0.16);
             playNoise(0.07, 'highpass', 3000, 1400, 1.2, 0.16);
         },
@@ -708,12 +734,95 @@
         ],
         weapon: -1,
         variant: -1,
+        coinCount: -1,
+        coinPct: -1,
+        coinCompact: null,
         hookPct: -1,
         hookReady: null,
         railPct: -1,
         railReady: null,
         lowHpOp: -1
     };
+
+    function syncCoinPool(now) {
+        if (coinPool.count >= COIN_MAX) {
+            coinPool.count = COIN_MAX;
+            coinPool.rechargeStart = 0;
+            return 0;
+        }
+        if (coinPool.rechargeStart <= 0) {
+            coinPool.rechargeStart = now;
+        }
+        const elapsed = Math.max(0, now - coinPool.rechargeStart);
+        if (elapsed >= COIN_RECHARGE_MS) {
+            const gained = Math.floor(elapsed / COIN_RECHARGE_MS);
+            coinPool.count = Math.min(COIN_MAX, coinPool.count + gained);
+            if (coinPool.count >= COIN_MAX) {
+                coinPool.rechargeStart = 0;
+                return 0;
+            }
+            coinPool.rechargeStart += gained * COIN_RECHARGE_MS;
+        }
+        return Math.min(1, Math.max(0, (now - coinPool.rechargeStart) / COIN_RECHARGE_MS));
+    }
+
+    function tryThrowCoin(now) {
+        syncCoinPool(now);
+        if (coinPool.count <= 0) return false;
+        if (now - coinPool.lastThrow < COIN_THROW_CD_MS) return false;
+        coinPool.count--;
+        if (coinPool.rechargeStart <= 0) {
+            coinPool.rechargeStart = now;
+        }
+        coinPool.lastThrow = now;
+        if (weapons[0]) weapons[0].lastCoin = now;
+        sfx.coinThrow();
+        const cx = player.x + Math.cos(player.angle) * 42;
+        const cy = player.y + Math.sin(player.angle) * 42;
+        coins.push({
+            x: cx, y: cy,
+            vx: Math.cos(player.angle) * 14 + (player.vx || 0) * 0.85,
+            vy: Math.sin(player.angle) * 14 + (player.vy || 0) * 0.85,
+            life: COIN_LIFE_FRAMES,
+            maxLife: COIN_LIFE_FRAMES,
+            age: 0,
+            juggleSplitEnd: 0,
+            splitReady: false,
+            splitFlashPlayed: false,
+            whiplashCount: 0,
+            size: 8
+        });
+        return true;
+    }
+
+    function findNearestCoinTarget(x, y, excludeSet, maxDist) {
+        let minDist = maxDist;
+        let best = null;
+        for (let i = 0; i < enemies.length; i++) {
+            const e = enemies[i];
+            if (excludeSet && excludeSet.has(e)) continue;
+            const d = Math.hypot(e.x - x, e.y - y);
+            if (d < minDist) {
+                minDist = d;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    function findNearestOtherCoin(x, y, maxDist) {
+        let minDist = maxDist;
+        let best = null;
+        for (let i = 0; i < coins.length; i++) {
+            const c = coins[i];
+            const d = Math.hypot(c.x - x, c.y - y);
+            if (d < minDist) {
+                minDist = d;
+                best = c;
+            }
+        }
+        return best;
+    }
 
     function getGlowSprite(color) {
         let sprite = glowSpriteCache.get(color);
@@ -1260,6 +1369,12 @@
         } else if (bullet && (bullet.isCoinParried || bullet.isParried)) {
             killReason = 'CHARGE PARRIED';
             killStyle += 300;
+        } else if (bullet && bullet.isSplitshot) {
+            killReason = 'SPLITSHOT';
+            killStyle += 120;
+        } else if (bullet && bullet.isCoinRicochet) {
+            killReason = (bullet.chainCount || 1) > 1 ? 'COIN CHAIN' : 'RICOSHOT';
+            killStyle += (bullet.chainCount || 1) > 1 ? 140 : 90;
         } else if (currentWeapon === 1 && Math.hypot(e.x - player.x, e.y - player.y) < 75) {
             killReason = 'PROJECTILE BOOST';
             killStyle += 180;
@@ -1544,6 +1659,8 @@
         clearCreditTimer();
         player.x = WIDTH * 0.22;
         player.y = HEIGHT * 0.65;
+        player.vx = 0;
+        player.vy = 0;
         player.health = player.maxHealth;
         player.angle = 0;
         player.invincible = 0;
@@ -1554,6 +1671,9 @@
 
         weapons = createWeapons();
         currentWeapon = 0;
+        coinPool.count = COIN_MAX;
+        coinPool.rechargeStart = 0;
+        coinPool.lastThrow = 0;
 
         bullets = [];
         enemies = [];
@@ -1573,6 +1693,8 @@
         hook.state = 'idle';
         hook.target = null;
         hook.cooldownEnd = 0;
+        hook.cooldownDuration = 500;
+        hook.shortCooldown = false;
 
         score = 0;
         wave = 1;
@@ -1641,6 +1763,9 @@
         });
         hudCache.weapon = -1;
         hudCache.variant = -1;
+        hudCache.coinCount = -1;
+        hudCache.coinPct = -1;
+        hudCache.coinCompact = null;
         hudCache.hookPct = -1;
         hudCache.hookReady = null;
         hudCache.railPct = -1;
@@ -1697,6 +1822,8 @@
                 if (e.lastStomp) e.lastStomp += pauseDuration;
             });
             if (hook.cooldownEnd) hook.cooldownEnd += pauseDuration;
+            if (coinPool.rechargeStart > 0) coinPool.rechargeStart += pauseDuration;
+            if (coinPool.lastThrow > 0) coinPool.lastThrow += pauseDuration;
             if (punchCooldownEnd) punchCooldownEnd += pauseDuration;
             if (punchActive) punchActive += pauseDuration;
             if (lastKillTime) lastKillTime += pauseDuration;
@@ -1883,12 +2010,19 @@
 
         if (dx !== 0 || dy !== 0) {
             const len = Math.hypot(dx, dy);
-            player.x += (dx / len) * player.speed * dt;
-            player.y += (dy / len) * player.speed * dt;
+            player.vx = (dx / len) * player.speed;
+            player.vy = (dy / len) * player.speed;
+            player.x += player.vx * dt;
+            player.y += player.vy * dt;
+        } else {
+            player.vx = 0;
+            player.vy = 0;
         }
         player.x = Math.max(player.radius, Math.min(WIDTH - player.radius, player.x));
         player.y = Math.max(player.radius, Math.min(HEIGHT - player.radius, player.y));
         player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+
+        syncCoinPool(now);
 
         // Хлыст [E]
         if (pickedUp) {
@@ -1898,6 +2032,7 @@
                 hook.x = player.x;
                 hook.y = player.y;
                 hook.target = null;
+                hook.shortCooldown = false;
                 hook.vx = Math.cos(player.angle) * hook.speed;
                 hook.vy = Math.sin(player.angle) * hook.speed;
                 sfx.whiplashShoot();
@@ -1911,20 +2046,57 @@
                     if (hook.x < 0 || hook.x > WIDTH || hook.y < 0 || hook.y > HEIGHT) {
                         hook.state = 'returning';
                     } else {
-                        for (let i = 0; i < enemies.length; i++) {
-                            const e = enemies[i];
-                            if (Math.hypot(hook.x - e.x, hook.y - e.y) < e.radius + 15) {
+                        // Хлыст по монете: подбрасывает к V1, сбрасывает таймер и открывает SPLITSHOT (без урона и траты монеты)
+                        let hitCoin = false;
+                        for (let i = 0; i < coins.length; i++) {
+                            const c = coins[i];
+                            if (Math.hypot(hook.x - c.x, hook.y - c.y) < c.size + 22) {
+                                hitCoin = true;
                                 hook.state = 'returning';
-                                if (e.type === 'boss') {
-                                    hook.target = null;
-                                } else {
-                                    hook.target = e;
-                                    e.hookStun = now + 1000;
-                                }
-                                addStylePoints(40, 'WHIPLASHED');
+                                hook.target = null;
+                                hook.shortCooldown = true;
+
+                                const cdx = player.x - c.x;
+                                const cdy = player.y - c.y;
+                                const cdist = Math.hypot(cdx, cdy) || 1;
+                                const pullSpeed = cdist > 110
+                                    ? Math.min(7.5, 3.2 + (cdist - 110) * 0.016)
+                                    : 1.8;
+                                c.vx = (cdx / cdist) * pullSpeed + player.vx * 0.35;
+                                c.vy = (cdy / cdist) * (pullSpeed * 0.45) - 5.8;
+                                c.life = c.maxLife;
+                                c.age = 0;
+                                c.juggleSplitEnd = 46;
+                                c.splitReady = true;
+                                c.splitFlashPlayed = true;
+                                c.whiplashCount = (c.whiplashCount || 0) + 1;
+
+                                const juggleLabel = c.whiplashCount > 1 ? `JUGGLE ×${c.whiplashCount}!` : 'LASHED!';
+                                addStylePoints(30 + Math.min(40, (c.whiplashCount - 1) * 10), 'COIN JUGGLE');
                                 sfx.whiplashCatch();
-                                createParticles(hook.x, hook.y, 18, '#00ff00', 4, 9, 2, 12, 10, 25);
+                                sfx.coinGlint();
+                                spawnFloatingText(c.x, c.y - 22, juggleLabel, '#55ff88', 16, 44);
+                                createParticles(c.x, c.y, 14, '#00ff88', 3, 8, 2, 10, 8, 20);
+                                createParticles(c.x, c.y, 12, '#ffff66', 3, 7, 2, 9, 8, 18);
                                 break;
+                            }
+                        }
+                        if (!hitCoin) {
+                            for (let i = 0; i < enemies.length; i++) {
+                                const e = enemies[i];
+                                if (Math.hypot(hook.x - e.x, hook.y - e.y) < e.radius + 15) {
+                                    hook.state = 'returning';
+                                    if (e.type === 'boss') {
+                                        hook.target = null;
+                                    } else {
+                                        hook.target = e;
+                                        e.hookStun = now + 1000;
+                                    }
+                                    addStylePoints(40, 'WHIPLASHED');
+                                    sfx.whiplashCatch();
+                                    createParticles(hook.x, hook.y, 18, '#00ff00', 4, 9, 2, 12, 10, 25);
+                                    break;
+                                }
                             }
                         }
                     }
@@ -1949,7 +2121,9 @@
                     if (dist < hook.speed * dt) {
                         hook.active = false;
                         hook.state = 'idle';
+                        hook.cooldownDuration = hook.shortCooldown ? WHIPLASH_COIN_CD_MS : 500;
                         hook.cooldownEnd = now + hook.cooldownDuration;
+                        hook.shortCooldown = false;
                         if (hook.target) {
                             hook.target.hookStun = now + 1000;
                             hook.target = null;
@@ -2013,25 +2187,39 @@
             }
         }
 
-        // Монеты Марксмана
+        // Монеты Марксмана (физика, окно SPLITSHOT, удержание в пределах арены)
         for (let i = coins.length - 1; i >= 0; i--) {
             const c = coins[i];
             c.x += c.vx * dt;
             c.y += c.vy * dt;
-            c.vx *= Math.pow(0.98, dt);
-            c.vy *= Math.pow(0.98, dt);
-            c.vy += 0.22 * dt;
+            if (c.x < 24) { c.x = 24; c.vx = Math.abs(c.vx) * 0.65; }
+            if (c.x > WIDTH - 24) { c.x = WIDTH - 24; c.vx = -Math.abs(c.vx) * 0.65; }
+            if (c.y < 24) { c.y = 24; c.vy = Math.abs(c.vy) * 0.65; }
+            if (c.y > HEIGHT - 24) { c.y = HEIGHT - 24; c.vy = -Math.abs(c.vy) * 0.52; }
+            c.vx *= Math.pow(0.982, dt);
+            c.vy *= Math.pow(0.982, dt);
+            c.vy += 0.16 * dt;
+            c.age = (c.age || 0) + dt;
             c.life -= dt;
             if (c.life <= 0) {
                 coins.splice(i, 1);
                 continue;
             }
-            if (Math.random() < 0.3 * dt) {
-                createParticles(c.x, c.y, 1, '#ffffaa', 2, 4, 0, 0.5, 5, 10);
+            const inSplit = c.juggleSplitEnd > 0
+                ? c.age <= c.juggleSplitEnd
+                : (c.age >= COIN_SPLIT_START && c.age <= COIN_SPLIT_END);
+            if (inSplit && !c.splitFlashPlayed) {
+                c.splitFlashPlayed = true;
+                sfx.coinGlint();
+                createParticles(c.x, c.y, 6, '#ffffff', 2, 5, 1, 5, 6, 14);
+            }
+            c.splitReady = inSplit;
+            if (Math.random() < (c.splitReady ? 0.55 : 0.25) * dt) {
+                createParticles(c.x, c.y, 1, c.splitReady ? '#ffffff' : '#ffffaa', 2, 4, 0, 0.5, 5, 10);
             }
         }
 
-        // Движение пуль и рикошет от монет
+        // Движение пуль и рикошет / SPLITSHOT / цепь от монет
         for (let i = bullets.length - 1; i >= 0; i--) {
             const b = bullets[i];
             b.x += b.vx * dt;
@@ -2039,36 +2227,118 @@
             b.life -= dt;
 
             let hitCoin = false;
-            for (let j = coins.length - 1; j >= 0; j--) {
-                if (Math.hypot(b.x - coins[j].x, b.y - coins[j].y) < coins[j].size + b.size + 18) {
-                    hitCoin = true;
-                    b.damage *= 2;
-                    b.color = '#ffffff';
-                    b.size += 4;
-                    coins.splice(j, 1);
-                    createParticles(b.x, b.y, 25, '#ffffbb', 4, 12, 5, 15, 10, 30);
-                    screenShake = Math.max(screenShake, 10);
-                    sfx.coinRicochet();
-                    spawnFloatingText(b.x, b.y - 20, '×2!', '#ffffaa', 20, 46);
+            if (!b.skipCoinsOnce) {
+                for (let j = coins.length - 1; j >= 0; j--) {
+                    const c = coins[j];
+                    if (Math.hypot(b.x - c.x, b.y - c.y) < c.size + b.size + 18) {
+                        hitCoin = true;
+                        const wasSplitReady = Boolean(c.splitReady);
+                        const prevChain = b.isCoinRicochet ? (b.chainCount || 1) : 0;
+                        const chainCount = prevChain + 1;
+                        b.damage = prevChain > 0 ? Math.round(b.damage * 1.5) : b.damage * 2;
+                        b.isCoinRicochet = true;
+                        b.chainCount = chainCount;
+                        b.color = '#ffffff';
+                        b.size += 3;
+                        const hitX = c.x;
+                        const hitY = c.y;
+                        coins.splice(j, 1);
 
-                    let minDist = Infinity;
-                    let targetE = null;
-                    for (let e of enemies) {
-                        const d = Math.hypot(e.x - b.x, e.y - b.y);
-                        if (d < minDist && d < 900) {
-                            minDist = d;
-                            targetE = e;
+                        const baseSpeed = Math.hypot(b.vx, b.vy);
+                        const nextCoin = findNearestOtherCoin(hitX, hitY, 900);
+                        if (nextCoin) {
+                            const cAng = Math.atan2(nextCoin.y - hitY, nextCoin.x - hitX);
+                            const chainSpeed = Math.max(baseSpeed * 1.35, 36);
+                            b.x = hitX;
+                            b.y = hitY;
+                            b.vx = Math.cos(cAng) * chainSpeed;
+                            b.vy = Math.sin(cAng) * chainSpeed;
+                            b.life = 100;
+                            b.skipCoinsOnce = true;
+                            createParticles(hitX, hitY, 26, '#ffff88', 4, 12, 5, 16, 10, 28);
+                            screenShake = Math.max(screenShake, 11);
+                            sfx.coinRicochet(true);
+                            addStylePoints(120, 'COIN CHAIN');
+                            spawnFloatingText(hitX, hitY - 22, chainCount > 1 ? `CHAIN ×${chainCount}!` : 'CHAIN!', '#ffff66', 20, 48);
+                        } else if (wasSplitReady) {
+                            const speed = Math.max(baseSpeed * 1.6, 36);
+                            const target1 = findNearestCoinTarget(hitX, hitY, null, 950);
+                            const exclude = new Set();
+                            if (target1) exclude.add(target1);
+                            const target2 = findNearestCoinTarget(hitX, hitY, exclude, 950) || target1;
+
+                            b.x = hitX;
+                            b.y = hitY;
+                            b.color = '#ffffdd';
+                            b.isSplitshot = true;
+                            b.life = 105;
+                            b.trail = true;
+                            if (target1) {
+                                const ang1 = Math.atan2(target1.y - hitY, target1.x - hitX);
+                                b.vx = Math.cos(ang1) * speed;
+                                b.vy = Math.sin(ang1) * speed;
+                            } else {
+                                const baseAng = Math.atan2(b.vy, b.vx);
+                                b.vx = Math.cos(baseAng - 0.14) * speed;
+                                b.vy = Math.sin(baseAng - 0.14) * speed;
+                            }
+
+                            let vx2, vy2;
+                            if (target2) {
+                                const offset = target2 === target1 ? 0.08 : 0;
+                                const ang2 = Math.atan2(target2.y - hitY, target2.x - hitX) + offset;
+                                vx2 = Math.cos(ang2) * speed;
+                                vy2 = Math.sin(ang2) * speed;
+                            } else {
+                                const baseAng = Math.atan2(b.vy, b.vx);
+                                vx2 = Math.cos(baseAng + 0.28) * speed;
+                                vy2 = Math.sin(baseAng + 0.28) * speed;
+                            }
+                            bullets.push({
+                                x: hitX, y: hitY,
+                                vx: vx2, vy: vy2,
+                                damage: b.damage,
+                                size: b.size,
+                                color: '#ffffdd',
+                                life: 105,
+                                trail: true,
+                                piercing: Boolean(b.piercing),
+                                hitList: new Set(),
+                                isCoinRicochet: true,
+                                isSplitshot: true,
+                                chainCount,
+                                skipCoinsOnce: true
+                            });
+
+                            createParticles(hitX, hitY, 34, '#ffffdd', 5, 14, 5, 18, 12, 30);
+                            createParticles(hitX, hitY, 16, '#ffdd33', 4, 10, 4, 14, 10, 24);
+                            screenShake = Math.max(screenShake, 14);
+                            sfx.coinRicochet(true);
+                            addStylePoints(150, 'SPLITSHOT');
+                            spawnFloatingText(hitX, hitY - 24, 'SPLITSHOT!', '#ffffff', 22, 54);
+                        } else {
+                            const targetE = findNearestCoinTarget(hitX, hitY, null, 900);
+                            b.x = hitX;
+                            b.y = hitY;
+                            b.trail = true;
+                            if (targetE) {
+                                const angle = Math.atan2(targetE.y - hitY, targetE.x - hitX);
+                                const speed = Math.max(baseSpeed * 1.5, 32);
+                                b.vx = Math.cos(angle) * speed;
+                                b.vy = Math.sin(angle) * speed;
+                                b.life = 100;
+                            }
+                            createParticles(hitX, hitY, 25, '#ffffbb', 4, 12, 5, 15, 10, 30);
+                            screenShake = Math.max(screenShake, 10);
+                            sfx.coinRicochet(false);
+                            addStylePoints(chainCount > 1 ? 120 : 100, chainCount > 1 ? 'COIN CHAIN' : 'RICOSHOT');
+                            spawnFloatingText(hitX, hitY - 20, chainCount > 1 ? `CHAIN ×${chainCount}!` : '×2!', '#ffffaa', 20, 46);
                         }
+                        break;
                     }
-                    if (targetE) {
-                        const angle = Math.atan2(targetE.y - b.y, targetE.x - b.x);
-                        const speed = Math.hypot(b.vx, b.vy) * 1.5;
-                        b.vx = Math.cos(angle) * speed;
-                        b.vy = Math.sin(angle) * speed;
-                        b.life = 100;
-                    }
-                    break;
                 }
+            } else {
+                b.skipCoinsOnce = false;
             }
 
             if (!hitCoin && (b.life <= 0 || b.x < -50 || b.x > WIDTH + 50 || b.y < -50 || b.y > HEIGHT + 50)) {
@@ -2817,6 +3087,42 @@
             } else {
                 dom.variantDisplay.textContent = activeWeapon.name;
                 dom.variantDisplay.style.color = '#ffffff';
+            }
+        }
+
+        // Индикатор 4 последовательных монет Марксмана
+        const coinProgress = syncCoinPool(now);
+        const coinPct = Math.round(coinProgress * 100);
+        const isMarksman = currentWeapon === 0 && weapons[0].currentVariant === 1;
+        const coinCompact = !isMarksman;
+        if (hudCache.coinCount !== coinPool.count || hudCache.coinPct !== coinPct || hudCache.coinCompact !== coinCompact) {
+            hudCache.coinCount = coinPool.count;
+            hudCache.coinPct = coinPct;
+            hudCache.coinCompact = coinCompact;
+            if (dom.coinHud) {
+                dom.coinHud.classList.toggle('compact', coinCompact);
+                dom.coinHud.classList.toggle('empty', coinPool.count === 0);
+            }
+            if (dom.coinCountText) {
+                dom.coinCountText.textContent = `${coinPool.count}/${COIN_MAX}`;
+            }
+            for (let i = 0; i < COIN_MAX; i++) {
+                const isReady = i < coinPool.count;
+                const isCharging = i === coinPool.count && coinPool.count < COIN_MAX;
+                const pip = dom.coinPips[i];
+                const fill = dom.coinPipFills[i];
+                const mini = dom.miniCoinPips[i];
+                if (pip) {
+                    pip.classList.toggle('ready', isReady);
+                    pip.classList.toggle('recharging', isCharging);
+                }
+                if (fill) {
+                    fill.style.width = isReady ? '100%' : (isCharging ? `${coinPct}%` : '0%');
+                }
+                if (mini) {
+                    mini.classList.toggle('ready', isReady);
+                    mini.classList.toggle('recharging', isCharging);
+                }
             }
         }
 
@@ -3796,10 +4102,21 @@
                 ctx.fill();
             }
 
-            // Монеты Marksman (гранёный золотой жетон с бликом)
+            // Монеты Marksman (гранёный золотой жетон + вспышка SPLITSHOT + зелёный ореол хлыста)
             const coinAngle = now / 50;
             for (const c of coins) {
-                drawGlow(c.x, c.y, c.size * 3.2, '#ffffaa', 0.55);
+                if (c.life < 32 && Math.floor(now / 65) % 2 === 0) continue;
+                const isSplit = Boolean(c.splitReady);
+                drawGlow(c.x, c.y, c.size * (isSplit ? 4.6 : 3.2), isSplit ? '#ffffff' : '#ffffaa', isSplit ? 0.85 : 0.55);
+                if (c.whiplashCount > 0) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(0, 255, 136, 0.72)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, c.size + 7 + Math.sin(now / 60) * 1.5, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
                 ctx.save();
                 ctx.translate(c.x, c.y);
                 ctx.rotate(coinAngle);
@@ -3807,13 +4124,29 @@
                 ctx.beginPath();
                 ctx.ellipse(0, 0, c.size + 2, c.size * 0.48 + 1, 0, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.fillStyle = '#ffdd33';
+                ctx.fillStyle = isSplit ? '#ffffaa' : '#ffdd33';
                 ctx.beginPath();
                 ctx.ellipse(0, 0, c.size, c.size * 0.42, 0, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.fillStyle = '#ffffff';
                 ctx.fillRect(-c.size * 0.45, -1.5, c.size * 0.9, 3);
                 ctx.restore();
+
+                if (isSplit) {
+                    const pulse = 1 + Math.sin(now / 35) * 0.28;
+                    const r = (c.size + 11) * pulse;
+                    ctx.save();
+                    ctx.translate(c.x, c.y);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(-r, -1.5, r * 2, 3);
+                    ctx.fillRect(-1.5, -r, 3, r * 2);
+                    ctx.strokeStyle = '#ffdd33';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, c.size + 5 * pulse, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
             }
         }
 
@@ -4083,21 +4416,9 @@
                 !isPaused &&
                 pickedUp &&
                 currentWeapon === 0 &&
-                weapons[0].currentVariant === 1 &&
-                Date.now() - (weapons[0].lastCoin || 0) > 800
+                weapons[0].currentVariant === 1
             ) {
-                weapons[0].lastCoin = Date.now();
-                sfx.coinThrow();
-                const cx = player.x + Math.cos(player.angle) * 45;
-                const cy = player.y + Math.sin(player.angle) * 45;
-                coins.push({
-                    x: cx, y: cy,
-                    vx: Math.cos(player.angle) * 16,
-                    vy: Math.sin(player.angle) * 16,
-                    life: 50,
-                    maxLife: 50,
-                    size: 8
-                });
+                tryThrowCoin(Date.now());
             }
         });
 

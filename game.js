@@ -590,6 +590,9 @@
             playTone(3520, 4400, 0.08, 'sine', 0.12);
             playTone(5280, 4800, 0.07, 'triangle', 0.06, 0.015);
         },
+        coinDead() {
+            playTone(680, 320, 0.06, 'triangle', 0.08);
+        },
         coinRicochet(isSplit) {
             playTone(isSplit ? 2680 : 2460, isSplit ? 3420 : 2980, 0.16, 'sine', isSplit ? 0.3 : 0.26);
             playTone(isSplit ? 4180 : 3690, isSplit ? 4960 : 4200, 0.22, 'sine', isSplit ? 0.18 : 0.14, 0.02);
@@ -790,6 +793,8 @@
             splitReady: false,
             splitFlashPlayed: false,
             whiplashCount: 0,
+            punchBounces: 0,
+            dead: false,
             size: 8
         });
         return true;
@@ -815,6 +820,7 @@
         let best = null;
         for (let i = 0; i < coins.length; i++) {
             const c = coins[i];
+            if (c.dead) continue;
             const d = Math.hypot(c.x - x, c.y - y);
             if (d < minDist) {
                 minDist = d;
@@ -822,6 +828,17 @@
             }
         }
         return best;
+    }
+
+    function killCoinOnSurface(c) {
+        if (c.dead) return;
+        c.dead = true;
+        c.splitReady = false;
+        c.vx *= 0.15;
+        c.vy = 0;
+        c.life = Math.min(c.life, 28);
+        sfx.coinDead();
+        createParticles(c.x, c.y, 6, '#887755', 2, 4, 1, 3.5, 6, 14);
     }
 
     function getGlowSprite(color) {
@@ -1907,34 +1924,39 @@
             }
         }
 
-        // 2. Парирование монеты
+        // 2. Парирование монеты (с цепью по другим монетам и отскоком вверх от врага, как в ULTRAKILL)
         if (!parried) {
             for (let i = coins.length - 1; i >= 0; i--) {
                 const c = coins[i];
+                if (c.dead) continue;
                 if (Math.hypot(c.x - player.x, c.y - player.y) <= PUNCH_RADIUS) {
                     if (angleDiff(Math.atan2(c.y - player.y, c.x - player.x), player.angle) < 1.45) {
                         parried = true;
+                        const hitX = c.x;
+                        const hitY = c.y;
+                        const punchBounces = c.punchBounces || 0;
                         coins.splice(i, 1);
 
                         let vx = Math.cos(player.angle) * 38;
                         let vy = Math.sin(player.angle) * 38;
-                        let minDist = Infinity;
-                        let targetE = null;
-                        for (let e of enemies) {
-                            const d = Math.hypot(e.x - c.x, e.y - c.y);
-                            if (d < minDist && d < 1000) {
-                                minDist = d;
-                                targetE = e;
-                            }
-                        }
-                        if (targetE) {
-                            const ang = Math.atan2(targetE.y - c.y, targetE.x - c.x);
+                        const nextCoin = findNearestOtherCoin(hitX, hitY, 900);
+                        let chained = false;
+                        if (nextCoin) {
+                            const ang = Math.atan2(nextCoin.y - hitY, nextCoin.x - hitX);
                             vx = Math.cos(ang) * 38;
                             vy = Math.sin(ang) * 38;
+                            chained = true;
+                        } else {
+                            const targetE = findNearestCoinTarget(hitX, hitY, null, 1000);
+                            if (targetE) {
+                                const ang = Math.atan2(targetE.y - hitY, targetE.x - hitX);
+                                vx = Math.cos(ang) * 38;
+                                vy = Math.sin(ang) * 38;
+                            }
                         }
 
                         bullets.push({
-                            x: c.x, y: c.y,
+                            x: hitX, y: hitY,
                             vx, vy,
                             damage: 220,
                             size: 16,
@@ -1943,7 +1965,12 @@
                             trail: true,
                             piercing: true,
                             hitList: new Set(),
-                            isCoinParried: true
+                            isCoinParried: true,
+                            isCoinRicochet: chained,
+                            chainCount: chained ? 1 : 0,
+                            skipCoinsOnce: chained,
+                            punchBounces,
+                            bouncedBack: false
                         });
 
                         addStylePoints(350, 'FISTFUL OF DOLLAR');
@@ -1951,8 +1978,8 @@
                         freezeFrames = 5;
                         flashActive = 8;
                         sfx.parry(true);
-                        spawnFloatingText(c.x, c.y - 24, 'FISTFUL!', '#ffff55', 20, 56);
-                        createParticles(c.x, c.y, 30, '#ffff55', 4, 12, 4, 14, 12, 28);
+                        spawnFloatingText(hitX, hitY - 24, chained ? 'FISTFUL CHAIN!' : 'FISTFUL!', '#ffff55', 20, 56);
+                        createParticles(hitX, hitY, 30, '#ffff55', 4, 12, 4, 14, 12, 28);
                         break;
                     }
                 }
@@ -2050,6 +2077,7 @@
                         let hitCoin = false;
                         for (let i = 0; i < coins.length; i++) {
                             const c = coins[i];
+                            if (c.dead) continue;
                             if (Math.hypot(hook.x - c.x, hook.y - c.y) < c.size + 22) {
                                 hitCoin = true;
                                 hook.state = 'returning';
@@ -2187,15 +2215,28 @@
             }
         }
 
-        // Монеты Марксмана (физика, окно SPLITSHOT, удержание в пределах арены)
+        // Монеты Марксмана (физика, окно SPLITSHOT; при ударе о стену/пол — deadcoin как в ULTRAKILL)
         for (let i = coins.length - 1; i >= 0; i--) {
             const c = coins[i];
+            if (c.dead) {
+                c.x += c.vx * dt;
+                c.y += c.vy * dt;
+                c.vx *= Math.pow(0.84, dt);
+                c.life -= dt;
+                if (c.life <= 0) coins.splice(i, 1);
+                continue;
+            }
             c.x += c.vx * dt;
             c.y += c.vy * dt;
-            if (c.x < 24) { c.x = 24; c.vx = Math.abs(c.vx) * 0.65; }
-            if (c.x > WIDTH - 24) { c.x = WIDTH - 24; c.vx = -Math.abs(c.vx) * 0.65; }
-            if (c.y < 24) { c.y = 24; c.vy = Math.abs(c.vy) * 0.65; }
-            if (c.y > HEIGHT - 24) { c.y = HEIGHT - 24; c.vy = -Math.abs(c.vy) * 0.52; }
+            let hitSurface = false;
+            if (c.x < 24) { c.x = 24; hitSurface = true; }
+            if (c.x > WIDTH - 24) { c.x = WIDTH - 24; hitSurface = true; }
+            if (c.y < 24) { c.y = 24; hitSurface = true; }
+            if (c.y > HEIGHT - 24) { c.y = HEIGHT - 24; hitSurface = true; }
+            if (hitSurface) {
+                killCoinOnSurface(c);
+                continue;
+            }
             c.vx *= Math.pow(0.982, dt);
             c.vy *= Math.pow(0.982, dt);
             c.vy += 0.16 * dt;
@@ -2230,6 +2271,7 @@
             if (!b.skipCoinsOnce) {
                 for (let j = coins.length - 1; j >= 0; j--) {
                     const c = coins[j];
+                    if (c.dead) continue;
                     if (Math.hypot(b.x - c.x, b.y - c.y) < c.size + b.size + 18) {
                         hitCoin = true;
                         const wasSplitReady = Boolean(c.splitReady);
@@ -2761,6 +2803,34 @@
                         spawnBlood(b.x, b.y, 4, 1.2);
                         createParticles(b.x, b.y, 18, b.color, 4, 12, 2, 10, 10, 28);
                         if (e.health > 0) sfx.enemyHit();
+
+                        // Отскок пробитой кулаком монеты вверх от врага (высота падает при повторах, как в ULTRAKILL)
+                        if (b.isCoinParried && !b.bouncedBack) {
+                            b.bouncedBack = true;
+                            const nextBounces = (b.punchBounces || 0) + 1;
+                            if (nextBounces <= 3) {
+                                const bounceVy = -Math.max(4.4, 7.6 - nextBounces * 1.1);
+                                const bdx = player.x - e.x;
+                                const bounceVx = Math.max(-2.6, Math.min(2.6, bdx * 0.008));
+                                coins.push({
+                                    x: e.x,
+                                    y: Math.max(30, e.y - e.radius * 0.5),
+                                    vx: bounceVx,
+                                    vy: bounceVy,
+                                    life: 115,
+                                    maxLife: 115,
+                                    age: 0,
+                                    juggleSplitEnd: 40,
+                                    splitReady: true,
+                                    splitFlashPlayed: true,
+                                    whiplashCount: 0,
+                                    punchBounces: nextBounces,
+                                    dead: false,
+                                    size: 8
+                                });
+                                createParticles(e.x, e.y, 10, '#ffff88', 3, 7, 2, 8, 8, 16);
+                            }
+                        }
 
                         if (e.health <= 0) {
                             enemies.splice(j, 1);
@@ -4102,9 +4172,24 @@
                 ctx.fill();
             }
 
-            // Монеты Marksman (гранёный золотой жетон + вспышка SPLITSHOT + зелёный ореол хлыста)
+            // Монеты Marksman (гранёный золотой жетон + вспышка SPLITSHOT + зелёный ореол хлыста + тусклый deadcoin)
             const coinAngle = now / 50;
             for (const c of coins) {
+                if (c.dead) {
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, Math.min(1, c.life / 28)) * 0.72;
+                    ctx.translate(c.x, c.y);
+                    ctx.fillStyle = '#332814';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, c.size + 1, c.size * 0.44, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#6e5c38';
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, c.size - 1, c.size * 0.34, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                    continue;
+                }
                 if (c.life < 32 && Math.floor(now / 65) % 2 === 0) continue;
                 const isSplit = Boolean(c.splitReady);
                 drawGlow(c.x, c.y, c.size * (isSplit ? 4.6 : 3.2), isSplit ? '#ffffff' : '#ffffaa', isSplit ? 0.85 : 0.55);

@@ -28,6 +28,7 @@
                     <div class="sys-text-main health-brand unskew">V1</div>
                     <div id="health-fill-container">
                         <div id="health-fill"></div>
+                        <div id="hard-damage-fill"></div>
                     </div>
                     <div id="health-text" class="sys-text-main unskew">280 / 280</div>
                 </div>
@@ -267,7 +268,7 @@
                                     </div>
                                     <div class="stat stat-yellow">
                                         <span class="stat-label">ПАРИРОВАНИЕ [F]:</span>
-                                        <span class="stat-value yellow-text">160 УР • +50 HP</span>
+                                        <span class="stat-value yellow-text">160 УР • FULL HP*</span>
                                     </div>
                                     <div class="stat stat-green">
                                         <span class="stat-label">WHIPLASH [E]:</span>
@@ -280,7 +281,7 @@
                                         Удар <span class="cyan-text">[F]</span> отбрасывает обычных врагов на 38 px (босса — на 8 px) и запускает камикадзе-дрона как бомбу без урона по тебе (<span class="teal-text">DRONE BOMBER</span>).
                                     </p>
                                     <p class="doc-desc green-soft">
-                                        Попадание кулаком отражает 1 ближайшую вражескую сферу со скоростью 34 (пробитие, 160 урона, <span class="yellow-text">+50 HP</span>, при повторном за 2.2 с — <span class="yellow-text">+25 HP</span>, <span class="yellow-text">+500 стиля</span>). Удар по монете — <span class="yellow-text">220 урона</span> с автонаведением!
+                                        Попадание кулаком отражает 1 ближайшую вражескую сферу со скоростью 34 (пробитие, 160 урона, <span class="yellow-text">полный хил до лимита Hard Damage</span>, <span class="yellow-text">+500 стиля</span>). Удар по монете — <span class="yellow-text">220 урона</span> с автонаведением!
                                     </p>
                                     <p class="doc-desc green-soft">
                                         Крюк <span class="green-text">[E]</span> притягивает и оглушает рядовых врагов (босса не тянет, но даёт +40 стиля). Попадание хлыстом по монете подбрасывает её к V1, сбрасывает таймер и сразу открывает окно <span class="yellow-text">SPLITSHOT</span> (КД 220 мс — можно жонглировать и добивать <span class="cyan-text">[F]</span>!).
@@ -467,12 +468,12 @@
                                         </div>
                                     </div>
                                 </div>
-                                <p class="doc-desc">Демоны-стрелки. Стараются держать среднюю дистанцию и каждые 1.3 сек выпускают одиночный голубой снаряд (скорость 9.0). Идеальная цель для парирования <span class="cyan-text">[F]</span> ради лечения на +50 HP (+25 HP при частых повторах).</p>
+                                <p class="doc-desc">Демоны-стрелки. Стараются держать среднюю дистанцию и каждые ~1.0 сек выпускают одиночный голубой снаряд (скорость 10.6). Идеальная цель для парирования <span class="cyan-text">[F]</span> ради полного лечения до лимита Hard Damage.</p>
                                 <div class="enemy-stats">
-                                    <div class="stat stat-purple"><span class="stat-label">Базовое HP:</span> <span class="stat-value">32 + ⌊волна × 4.8⌋</span></div>
-                                    <div class="stat stat-purple"><span class="stat-label">Урон пули:</span> <span class="stat-value">⌊15 + волна × 1.4⌋</span></div>
-                                    <div class="stat stat-purple"><span class="stat-label">Урон вблизи:</span> <span class="stat-value">10 + ⌊волна × 0.75⌋</span></div>
-                                    <div class="stat stat-purple"><span class="stat-label">Скорость:</span> <span class="stat-value">1.75 + волна × 0.13</span></div>
+                                    <div class="stat stat-purple"><span class="stat-label">Базовое HP:</span> <span class="stat-value">42 + ⌊волна × 5.8⌋</span></div>
+                                    <div class="stat stat-purple"><span class="stat-label">Урон пули:</span> <span class="stat-value">⌊16 + волна × 1.6⌋</span></div>
+                                    <div class="stat stat-purple"><span class="stat-label">Урон вблизи:</span> <span class="stat-value">12 + ⌊волна × 0.85⌋</span></div>
+                                    <div class="stat stat-purple"><span class="stat-label">Скорость:</span> <span class="stat-value">2.15 + волна × 0.14</span></div>
                                 </div>
                             </div>
                         </div>
@@ -684,11 +685,11 @@
                                     <div class="stat stat-green"><span class="stat-label">МАКС. HP V1:</span><span class="stat-value">280</span></div>
                                     <div class="stat"><span class="stat-label">КАПЛЯ КРОВИ:</span><span class="stat-value green-text">+2.5 HP (R 110 PX)</span></div>
                                     <div class="stat stat-green"><span class="stat-label">АПТЕЧКА (ОРБ):</span><span class="stat-value green-text">+75 HP</span></div>
-                                    <div class="stat stat-yellow"><span class="stat-label">ПАРИРОВАНИЕ [F]:</span><span class="stat-value yellow-text">+50 HP (+25 ПОВТ.)</span></div>
+                                    <div class="stat stat-yellow"><span class="stat-label">ПАРИРОВАНИЕ [F]:</span><span class="stat-value yellow-text">FULL ДО HARD DMG</span></div>
                                 </div>
                                 <div class="doc-callout callout-green">
-                                    <div class="sys-text-main callout-title green">КРОВЬ — ЭТО ТОПЛИВО</div>
-                                    <p class="doc-desc green-soft">Свежая кровь притягивается к V1 в радиусе 110 px. Обычное убийство даёт <span class="yellow-text">120 + W×45</span> очков, удар кулаком — <span class="yellow-text">150 + W×50</span>, взрыв — <span class="yellow-text">140 + W×45</span>, босс — <span class="yellow-text">1200 + W×120</span>. Рекорд счёта и волны сохраняются автоматически в <span class="cyan-text">localStorage</span>.</p>
+                                    <div class="sys-text-main callout-title green">КРОВЬ И HARD DAMAGE</div>
+                                    <p class="doc-desc green-soft">Получение урона переводит часть HP в серый <span class="yellow-text">Hard Damage</span> (35% от хита), ограничивающий лечение (в том числе с парирования). Чем выше ранг стиля — тем быстрее он спадает (на <span class="yellow-text">ULTRAKILL</span> исчезает мгновенно). Свежая кровь притягивается в радиусе 110 px. Рекорд счёта и волны сохраняются в <span class="cyan-text">localStorage</span>.</p>
                                 </div>
                             </div>
                         </div>
@@ -723,7 +724,7 @@
                                     </thead>
                                     <tbody>
                                         <tr><td class="yellow-text">MALICIOUS DOWN</td><td>Победа над боссом</td><td class="yellow-text">+1200</td></tr>
-                                        <tr><td class="cyan-text">PARRY</td><td>Отразить вражеский снаряд [F]</td><td class="green-text">+500 (+50/+25 HP)</td></tr>
+                                        <tr><td class="cyan-text">PARRY</td><td>Отразить вражеский снаряд [F]</td><td class="green-text">+500 (FULL*)</td></tr>
                                         <tr><td>MULTIKILL</td><td>4+ убийств подряд (окно 0.9 с)</td><td class="yellow-text">+500</td></tr>
                                         <tr><td class="yellow-text">FISTFUL OF DOLLAR</td><td>Удар по монете кулаком [F]</td><td class="yellow-text">+350</td></tr>
                                         <tr><td>TRIPLE / DOUBLE KILL</td><td>3 / 2 убийства подряд (0.9 с)</td><td>+350 / +220</td></tr>
@@ -766,7 +767,7 @@
                                 </div>
                                 <div class="doc-callout callout-yellow">
                                     <div class="sys-text-main callout-title yellow">БОЙ С БОССОМ</div>
-                                    <p class="doc-desc">Веер сфер <span class="yellow-text">Malicious Face</span> парируется по 1 ближайшей сфере за удар (+50 HP, при повторе за 2.2 с — +25 HP). Во время зарядки <span class="yellow-text">MALICIOUS BEAM</span> следи за переходом пунктира в сплошной жёлтый луч — уходи в сторону после «!».</p>
+                                    <p class="doc-desc">Веер сфер <span class="yellow-text">Malicious Face</span> парируется по 1 ближайшей сфере за удар (полный хил до лимита Hard Damage). На 45% HP босс впадает в <span class="yellow-text">ENRAGED</span> и ускоряет залпы и луч — уходи в сторону после «!».</p>
                                 </div>
                             </div>
                         </div>

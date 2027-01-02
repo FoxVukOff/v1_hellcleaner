@@ -146,6 +146,7 @@ canvas {
 }
 
 #health-fill-container {
+    position: relative;
     flex: 1;
     min-width: 80px;
     background: rgba(10, 0, 0, 0.9);
@@ -161,6 +162,24 @@ canvas {
     background: linear-gradient(90deg, #ff0000, #ff8800, #ffff00);
     box-shadow: 0 0 24px #ff0000;
     transition: width 0.12s linear;
+}
+
+#hard-damage-fill {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 0%;
+    background: repeating-linear-gradient(
+        -45deg,
+        rgba(64, 64, 72, 0.92),
+        rgba(64, 64, 72, 0.92) 6px,
+        rgba(34, 34, 40, 0.95) 6px,
+        rgba(34, 34, 40, 0.95) 12px
+    );
+    border-left: 2px solid rgba(200, 200, 210, 0.65);
+    pointer-events: none;
+    transition: width 0.1s linear;
 }
 
 #health-text {

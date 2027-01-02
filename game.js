@@ -11,6 +11,7 @@
         whiplashSlot: document.getElementById('slot-whiplash'),
         whiplashChargeBottom: document.getElementById('whiplash-charge-bottom'),
         healthFill: document.getElementById('health-fill'),
+        hardDamageFill: document.getElementById('hard-damage-fill'),
         healthText: document.getElementById('health-text'),
         scoreValue: document.getElementById('score-value'),
         waveValue: document.getElementById('wave-value'),
@@ -80,9 +81,8 @@
     const PARRY_COOLDOWN = 280;
     const PUNCH_DURATION = 160;
     const PUNCH_RADIUS = 102;
-    const PARRY_HEAL = 50;
-    const PARRY_HEAL_REPEAT = 25;
-    const PARRY_HEAL_CD_MS = 2200;
+    const HARD_DAMAGE_RATIO = 0.35;
+    const HARD_DAMAGE_MAX_RATIO = 0.72;
 
     // TEST-ФЛАГ: выключен в живой игре!
     // Пока false, на 10-й волне по-прежнему спавнится временный ENRAGED Malicious Face.
@@ -211,7 +211,8 @@
         maxHealth: 280,
         angle: 0,
         invincible: 0,
-        lastParryAt: 0
+        hardDamage: 0,
+        hardDamageDelay: 0
     };
 
     const hook = {
@@ -732,6 +733,7 @@
         rankName: '',
         stylePct: -1,
         hpPct: -1,
+        hardPct: -1,
         hpText: '',
         scoreText: '',
         waveText: '',
@@ -1024,7 +1026,7 @@
         // ВРЕМЕННЫЙ ПЛЕЙСХОЛДЕР: на 10-й волне спавнится постоянно ENRAGED Malicious Face,
         // пока в игру не добавлен отдельный босс Cerberus!
         const bossTier = Math.max(1, Math.floor(wave / 5));
-        const baseHp = 1100 + (bossTier - 1) * 550;
+        const baseHp = 1550 + (bossTier - 1) * 700;
         const maxHp = forceEnraged ? Math.floor(baseHp * 1.25) : baseHp;
         const bx = WIDTH / 2;
         const by = Math.max(160, HEIGHT * 0.24);
@@ -1032,7 +1034,7 @@
             x: bx,
             y: by,
             radius: Math.min(76, (56 + (bossTier - 1) * 3) * (forceEnraged ? 1.08 : 1)),
-            speed: (1.35 + bossTier * 0.15) * (forceEnraged ? 1.22 : 1),
+            speed: (1.8 + bossTier * 0.18) * (forceEnraged ? 1.22 : 1),
             health: maxHp,
             maxHealth: maxHp,
             damage: Math.floor((22 + bossTier * 4) * (forceEnraged ? 1.2 : 1)),
@@ -1210,12 +1212,10 @@
             }
             if (!e.dashHitPlayer && player.invincible <= 0 && dist < player.radius + e.radius + 10) {
                 e.dashHitPlayer = true;
-                player.health -= (32 + e.bossTier * 4);
-                player.invincible = 55;
+                damagePlayer(32 + e.bossTier * 4, 42);
                 sfx.playerHit();
                 screenShake = 18;
                 createParticles(player.x, player.y, 22, '#ff6622', 4, 12, 3, 10, 10, 24);
-                if (player.health <= 0) endGame();
             }
             if (now >= e.stateEndsAt) {
                 e.lastDash = now;
@@ -1253,12 +1253,10 @@
                 screenShake = Math.max(screenShake, 20);
                 createParticles(e.x, e.y, 34, e.buffed ? '#ff3300' : '#ccaa88', 5, 13, 3, 12, 12, 28);
                 if (player.invincible <= 0 && dist <= cfg.stompRadius + player.radius * 0.35) {
-                    player.health -= (28 + e.bossTier * 4);
-                    player.invincible = 50;
+                    damagePlayer(28 + e.bossTier * 4, 40);
                     sfx.playerHit();
                     player.x = Math.max(player.radius, Math.min(WIDTH - player.radius, player.x + nx * 36));
                     player.y = Math.max(player.radius, Math.min(HEIGHT - player.radius, player.y + ny * 36));
-                    if (player.health <= 0) endGame();
                 }
                 e.lastStomp = now;
                 e.state = 'recover';
@@ -1428,10 +1426,8 @@
 
             if (ex.playerDamage > 0 && player.invincible <= 0) {
                 if (Math.hypot(player.x - ex.x, player.y - ex.y) <= ex.radius + player.radius * 0.4) {
-                    player.health -= ex.playerDamage;
-                    player.invincible = 45;
+                    damagePlayer(ex.playerDamage, 32);
                     sfx.playerHit();
-                    if (player.health <= 0) endGame();
                 }
             }
 
@@ -1570,6 +1566,41 @@
         spawnIndicators.push({ x: ex, y: ey, life: 48, maxLife: 48 });
     }
 
+    function getCurrentStyleRank() {
+        let current = STYLE_RANKS[0];
+        for (const r of STYLE_RANKS) {
+            if (stylePoints >= r.min) current = r;
+        }
+        return current;
+    }
+
+    function getHardDamageDecayMult(rankName) {
+        if (rankName === 'ULTRAKILL') return Infinity;
+        if (rankName === 'SSS') return 3.0;
+        if (rankName === 'SS') return 2.5;
+        if (rankName === 'S') return 2.0;
+        return 1.0;
+    }
+
+    function getMaxHealableHealth() {
+        return Math.max(0, player.maxHealth - player.hardDamage);
+    }
+
+    function damagePlayer(amount, invFrames) {
+        player.health -= amount;
+        player.invincible = invFrames;
+        const rank = getCurrentStyleRank();
+        if (rank.name !== 'ULTRAKILL') {
+            const maxHard = player.maxHealth * HARD_DAMAGE_MAX_RATIO;
+            player.hardDamage = Math.min(maxHard, player.hardDamage + amount * HARD_DAMAGE_RATIO);
+            player.hardDamageDelay = Math.min(270, Math.max(player.hardDamageDelay, (0.85 + amount / 25) * 60));
+        }
+        if (pickedUp) {
+            stylePoints = Math.max(0, stylePoints - Math.round(amount * 5));
+        }
+        if (player.health <= 0) endGame();
+    }
+
     function addStylePoints(points, reason) {
         if (!pickedUp) return;
         stylePoints += points;
@@ -1697,7 +1728,8 @@
         player.health = player.maxHealth;
         player.angle = 0;
         player.invincible = 0;
-        player.lastParryAt = 0;
+        player.hardDamage = 0;
+        player.hardDamageDelay = 0;
 
         pedestalX = WIDTH * 0.72;
         pedestalY = HEIGHT * 0.48;
@@ -1772,6 +1804,7 @@
         }
 
         dom.healthFill.style.width = '100%';
+        if (dom.hardDamageFill) dom.hardDamageFill.style.width = '0%';
         dom.healthText.textContent = `${player.maxHealth} / ${player.maxHealth}`;
         dom.scoreValue.textContent = '000000';
         dom.waveValue.textContent = '01';
@@ -1784,6 +1817,7 @@
         hudCache.rankName = '';
         hudCache.stylePct = -1;
         hudCache.hpPct = -1;
+        hudCache.hardPct = -1;
         hudCache.hpText = '';
         hudCache.scoreText = '';
         hudCache.waveText = '';
@@ -1860,7 +1894,6 @@
             if (coinPool.lastThrow > 0) coinPool.lastThrow += pauseDuration;
             if (punchCooldownEnd) punchCooldownEnd += pauseDuration;
             if (punchActive) punchActive += pauseDuration;
-            if (player.lastParryAt) player.lastParryAt += pauseDuration;
             if (lastKillTime) lastKillTime += pauseDuration;
 
             lastFrameTime = performance.now();
@@ -1938,17 +1971,22 @@
             });
 
             enemyBullets.splice(bestBulletIdx, 1);
-            const healAmt = (player.lastParryAt > 0 && (now - player.lastParryAt) < PARRY_HEAL_CD_MS)
-                ? PARRY_HEAL_REPEAT
-                : PARRY_HEAL;
-            player.health = Math.min(player.maxHealth, player.health + healAmt);
-            player.lastParryAt = now;
+            const healCap = getMaxHealableHealth();
+            const healAmt = Math.max(0, Math.round(healCap - player.health));
+            if (healCap > player.health) {
+                player.health = healCap;
+            }
             screenShake = 22;
             addStylePoints(500, 'PARRY');
             freezeFrames = 7;
             flashActive = 12;
             sfx.parry(false);
-            spawnFloatingText((b.x + player.x) * 0.5, (b.y + player.y) * 0.5 - 26, `PARRY! +${healAmt}`, '#ffffff', 22, 56);
+            spawnFloatingText(
+                (b.x + player.x) * 0.5,
+                (b.y + player.y) * 0.5 - 26,
+                healAmt > 0 ? `PARRY! +${healAmt}` : 'PARRY!',
+                '#ffffff', 22, 56
+            );
 
             createParticles(b.x, b.y, 40, '#ffffff', 5, 14, 4, 16, 15, 30);
             createParticles(b.x, b.y, 25, '#ffff00', 3, 10, 6, 20, 10, 25);
@@ -2520,21 +2558,23 @@
             spawnTimer += dt;
             if (bossWaveNow) {
                 const minionsAlive = enemies.filter((e) => e.type !== 'boss').length;
-                if (spawnTimer > 210) {
+                if (spawnTimer > 150) {
                     spawnTimer = 0;
-                    if (minionsAlive < 2 && spawnIndicators.length < 1) {
+                    if (minionsAlive < 3 && spawnIndicators.length < 2) {
                         addSpawnIndicator();
                     }
                 }
             } else {
                 const spawnRate = wave < 10
-                    ? Math.max(58, 124 - (wave - 1) * 8)
-                    : Math.max(48, 96 - (wave - 10) * 3.5);
+                    ? Math.max(40, 92 - (wave - 1) * 6.5)
+                    : Math.max(32, 72 - (wave - 10) * 3);
                 if (spawnTimer > spawnRate) {
                     spawnTimer = 0;
                     if (enemies.length < 110) {
-                        const amount = wave >= 12 ? 1 + Math.floor((wave - 8) / 8) : 1;
-                        for (let i = 0; i < amount; i++) addSpawnIndicator();
+                        const amount = wave >= 12
+                            ? 1 + Math.floor((wave - 6) / 6)
+                            : (wave >= 7 ? 2 : 1);
+                        for (let i = 0; i < Math.min(3, amount); i++) addSpawnIndicator();
                     }
                 }
             }
@@ -2597,24 +2637,24 @@
 
                     if (enemyType === 'filth') {
                         eRadius = 24 * scale;
-                        eSpeed = 2.35 + wave * 0.16;
-                        eHealth = 18 + Math.floor(wave * 3.5);
-                        eDamage = 8 + Math.floor(wave * 0.65);
+                        eSpeed = 3.05 + wave * 0.18;
+                        eHealth = 26 + Math.floor(wave * 4.5);
+                        eDamage = 12 + Math.floor(wave * 0.85);
                     } else if (enemyType === 'stray') {
                         eRadius = 22 * scale;
-                        eSpeed = 1.75 + wave * 0.13;
-                        eHealth = 32 + Math.floor(wave * 4.8);
-                        eDamage = 10 + Math.floor(wave * 0.75);
+                        eSpeed = 2.15 + wave * 0.14;
+                        eHealth = 42 + Math.floor(wave * 5.8);
+                        eDamage = 12 + Math.floor(wave * 0.85);
                     } else if (enemyType === 'drone') {
                         eRadius = 20 * scale;
-                        eSpeed = 3.1 + Math.min(2.6, Math.max(0, wave - 10) * 0.12);
-                        eHealth = 42 + Math.floor(Math.max(0, wave - 10) * 4.5);
-                        eDamage = 15 + Math.floor(Math.max(0, wave - 10) * 0.9);
+                        eSpeed = 3.35 + Math.min(2.8, Math.max(0, wave - 10) * 0.14);
+                        eHealth = 56 + Math.floor(Math.max(0, wave - 10) * 5.5);
+                        eDamage = 17 + Math.floor(Math.max(0, wave - 10) * 1.0);
                     } else {
                         eRadius = 27 * scale;
-                        eSpeed = 1.85 + wave * 0.12;
-                        eHealth = 46 + Math.floor(wave * 5.2);
-                        eDamage = 12 + Math.floor(wave * 0.75);
+                        eSpeed = 2.15 + wave * 0.13;
+                        eHealth = 62 + Math.floor(wave * 6.5);
+                        eDamage = 14 + Math.floor(wave * 0.9);
                     }
 
                     if (isBuffed) {
@@ -2687,10 +2727,21 @@
                     e.x = Math.max(e.radius + 16, Math.min(WIDTH - e.radius - 16, e.x));
                     e.y = Math.max(e.radius + 130, Math.min(HEIGHT - e.radius - 16, e.y));
 
-                    // Зарядка и выстрел луча MALICIOUS BEAM (у ENRAGED босса на 10-й волне быстрее и чаще)
-                    const beamCooldown = e.buffed ? 4100 : 5600;
-                    const beamChargeDur = e.buffed ? 740 : 950;
-                    const volleyCooldown = e.buffed ? 1320 : 1850;
+                    // В ULTRAKILL Malicious Face (Maurice) впадает в ENRAGED на низком HP (~45%)
+                    if (!e.buffed && e.health > 0 && e.health <= e.maxHealth * 0.45) {
+                        e.buffed = true;
+                        e.speed *= 1.22;
+                        screenShake = Math.max(screenShake, 22);
+                        flashActive = Math.max(flashActive, 9);
+                        sfx.bossRoar();
+                        createParticles(e.x, e.y, 48, '#ff2200', 5, 14, 3, 12, 14, 34);
+                        spawnFloatingText(e.x, e.y - e.radius - 22, 'MALICIOUS ENRAGED!', '#ff4422', 20, 74);
+                    }
+
+                    // Зарядка и выстрел луча MALICIOUS BEAM
+                    const beamCooldown = e.buffed ? 3100 : 4200;
+                    const beamChargeDur = e.buffed ? 620 : 800;
+                    const volleyCooldown = e.buffed ? 980 : 1380;
                     if (e.beamChargeEnd > 0) {
                         const remain = e.beamChargeEnd - now;
                         if (remain > 220) {
@@ -2713,11 +2764,9 @@
                             createParticles(e.x + Math.cos(e.beamAngle) * e.radius, e.y + Math.sin(e.beamAngle) * e.radius, 28, e.buffed ? '#ff6622' : '#ffdd55', 5, 13, 3, 14, 10, 26);
 
                             if (player.invincible <= 0 && pointToSegmentDist(player.x, player.y, e.x, e.y, x2, y2) < player.radius + 14) {
-                                player.health -= Math.floor((34 + e.bossTier * 5) * (e.buffed ? 1.15 : 1));
-                                player.invincible = 55;
+                                damagePlayer(Math.floor((38 + e.bossTier * 6) * (e.buffed ? 1.18 : 1)), 36);
                                 sfx.playerHit();
                                 createParticles(player.x, player.y, 24, '#ff4422', 4, 12, 3, 11, 10, 26);
-                                if (player.health <= 0) endGame();
                             }
                         }
                     } else if (now - e.lastBeam > beamCooldown) {
@@ -2727,8 +2776,10 @@
                         sfx.bossCharge();
                     } else if (now - e.lastShot > volleyCooldown) {
                         e.lastShot = now;
-                        const bSpeed = e.buffed ? 10.6 : 9.2;
-                        const offsets = e.buffed ? [-0.36, -0.18, 0, 0.18, 0.36] : [-0.27, -0.09, 0.09, 0.27];
+                        const bSpeed = e.buffed ? 12.2 : 10.6;
+                        const offsets = e.buffed
+                            ? [-0.48, -0.32, -0.16, 0, 0.16, 0.32, 0.48]
+                            : [-0.36, -0.18, 0, 0.18, 0.36];
                         for (let k = 0; k < offsets.length; k++) {
                             const ang = e.angle + offsets[k];
                             enemyBullets.push({
@@ -2736,7 +2787,7 @@
                                 y: e.y + Math.sin(ang) * (e.radius * 0.9),
                                 vx: Math.cos(ang) * bSpeed,
                                 vy: Math.sin(ang) * bSpeed,
-                                damage: Math.floor((16 + e.bossTier * 3) * (e.buffed ? 1.15 : 1)),
+                                damage: Math.floor((18 + e.bossTier * 3.5) * (e.buffed ? 1.15 : 1)),
                                 size: e.buffed ? 14 : 13,
                                 color: e.buffed ? '#ff2200' : '#ff5522',
                                 life: 145
@@ -2795,15 +2846,15 @@
                         e.x = Math.max(e.radius + 6, Math.min(WIDTH - e.radius - 6, e.x));
                         e.y = Math.max(e.radius + 6, Math.min(HEIGHT - e.radius - 6, e.y));
 
-                        if (now - e.lastShot > 1550 && (!e.hookStun || e.hookStun < now)) {
+                        if (now - e.lastShot > 1200 && (!e.hookStun || e.hookStun < now)) {
                             e.lastShot = now;
-                            const bSpeed = 10.2;
+                            const bSpeed = 11.4;
                             enemyBullets.push({
                                 x: e.x + Math.cos(e.angle) * (e.radius * 0.9),
                                 y: e.y + Math.sin(e.angle) * (e.radius * 0.9),
                                 vx: Math.cos(e.angle) * bSpeed,
                                 vy: Math.sin(e.angle) * bSpeed,
-                                damage: Math.floor(11 + wave * 1.1),
+                                damage: Math.floor(13 + wave * 1.25),
                                 size: 9,
                                 color: '#ff66ee',
                                 life: 120
@@ -2828,18 +2879,18 @@
                         e.y += (edy / dist) * approach;
                     }
 
-                    const shootInterval = e.type === 'schism' ? 1450 : 1300;
+                    const shootInterval = e.type === 'schism' ? 1120 : 1020;
                     if (now - e.lastShot > shootInterval && (!e.hookStun || e.hookStun < now)) {
                         e.lastShot = now;
                         if (e.type === 'stray') {
-                            const bSpeed = 9.0;
-                            const ebAngle = e.angle + (Math.random() - 0.5) * 0.18;
+                            const bSpeed = 10.6;
+                            const ebAngle = e.angle + (Math.random() - 0.5) * 0.16;
                             enemyBullets.push({
                                 x: e.x + Math.cos(ebAngle) * (e.radius * 0.9),
                                 y: e.y + Math.sin(ebAngle) * (e.radius * 0.9),
                                 vx: Math.cos(ebAngle) * bSpeed,
                                 vy: Math.sin(ebAngle) * bSpeed,
-                                damage: Math.floor(15 + wave * 1.4),
+                                damage: Math.floor(16 + wave * 1.6),
                                 size: 10,
                                 color: '#11ffee',
                                 life: 115
@@ -2850,7 +2901,7 @@
                                 7, '#11ffee', 3, 8, 2, 6, 7, 16
                             );
                         } else {
-                            const bSpeed = 8.2;
+                            const bSpeed = 9.6;
                             const angles = [e.angle - 0.28, e.angle, e.angle + 0.28];
                             angles.forEach((ang) => {
                                 enemyBullets.push({
@@ -2858,7 +2909,7 @@
                                     y: e.y + Math.sin(ang) * (e.radius * 0.9),
                                     vx: Math.cos(ang) * bSpeed,
                                     vy: Math.sin(ang) * bSpeed,
-                                    damage: Math.floor(12 + wave * 1.2),
+                                    damage: Math.floor(14 + wave * 1.4),
                                     size: 11,
                                     color: '#ff22ff',
                                     life: 130
@@ -2878,13 +2929,11 @@
 
                 if (dist < player.radius + e.radius && player.invincible <= 0) {
                     if (!e.hookStun || e.hookStun < now) {
-                        player.health -= e.damage;
-                        player.invincible = 55;
+                        damagePlayer(e.damage, 34);
                         sfx.playerHit();
                         createExplosion(e.x, e.y);
                         player.x = Math.max(player.radius, Math.min(WIDTH - player.radius, player.x + (edx / dist) * 20));
                         player.y = Math.max(player.radius, Math.min(HEIGHT - player.radius, player.y + (edy / dist) * 20));
-                        if (player.health <= 0) endGame();
                     }
                 }
             }
@@ -2988,12 +3037,10 @@
                         explosionRings.push({ x: b.x, y: b.y, radius: b.splashRadius, life: 20, maxLife: 20, fromPunch: false });
                         sfx.droneBoom();
                     }
-                    player.health -= b.damage;
-                    player.invincible = 42;
+                    damagePlayer(b.damage, 26);
                     sfx.playerHit();
                     createParticles(b.x, b.y, 16, b.isCerberusOrb ? '#ffaa22' : '#ff2266', 4, 11, 2, 9, 10, 25);
                     enemyBullets.splice(i, 1);
-                    if (player.health <= 0) endGame();
                 }
             }
 
@@ -3079,8 +3126,9 @@
                 b.y += Math.sin(angle) * 10.5 * dt;
                 b.onFloor = false;
                 if (distToPlayer < player.radius + 8) {
-                    if (player.health < player.maxHealth) {
-                        player.health = Math.min(player.maxHealth, player.health + 2.5);
+                    const healCap = getMaxHealableHealth();
+                    if (player.health < healCap) {
+                        player.health = Math.min(healCap, player.health + 2.5);
                     }
                     bloodDrops.splice(i, 1);
                     if (Math.random() < 0.15) {
@@ -3094,10 +3142,14 @@
         for (let i = powerups.length - 1; i >= 0; i--) {
             const p = powerups[i];
             if (Math.hypot(p.x - player.x, p.y - player.y) < 58) {
-                player.health = Math.min(player.maxHealth, player.health + 75);
+                const healCap = getMaxHealableHealth();
+                const healed = Math.max(0, Math.round(Math.min(healCap, player.health + 75) - player.health));
+                if (healCap > player.health) {
+                    player.health = Math.min(healCap, player.health + 75);
+                }
                 powerups.splice(i, 1);
                 sfx.pickup();
-                spawnFloatingText(p.x, p.y - 20, '+75 HP', '#00ff88', 16, 48);
+                spawnFloatingText(p.x, p.y - 20, healed > 0 ? `+${healed} HP` : 'MAX (HARD DMG)', '#00ff88', 16, 48);
                 createParticles(p.x, p.y, 34, '#00ff88', 6, 15, 1, 8, 14, 38);
             }
         }
@@ -3112,6 +3164,19 @@
         }
 
         if (player.invincible > 0) player.invincible = Math.max(0, player.invincible - dt);
+
+        // Спад Hard Damage (зависит от ранга стиля, на ULTRAKILL снимается мгновенно)
+        if (player.hardDamage > 0) {
+            const decayMult = getHardDamageDecayMult(getCurrentStyleRank().name);
+            if (decayMult === Infinity) {
+                player.hardDamage = 0;
+                player.hardDamageDelay = 0;
+            } else if (player.hardDamageDelay > 0) {
+                player.hardDamageDelay = Math.max(0, player.hardDamageDelay - dt * decayMult);
+            } else {
+                player.hardDamage = Math.max(0, player.hardDamage - 0.18 * decayMult * dt);
+            }
+        }
 
         // Спад стиля
         if (pickedUp && stylePoints > 0) {
@@ -3180,7 +3245,12 @@
             hudCache.hpPct = healthPercent;
             dom.healthFill.style.width = `${healthPercent}%`;
         }
-        const hpText = `${Math.floor(player.health)} / ${player.maxHealth}`;
+        const hardPercent = Math.min(100, Math.max(0, Math.round((player.hardDamage / player.maxHealth) * 100)));
+        if (hudCache.hardPct !== hardPercent) {
+            hudCache.hardPct = hardPercent;
+            if (dom.hardDamageFill) dom.hardDamageFill.style.width = `${hardPercent}%`;
+        }
+        const hpText = `${Math.floor(player.health)} / ${Math.floor(getMaxHealableHealth())}`;
         if (hudCache.hpText !== hpText) {
             hudCache.hpText = hpText;
             dom.healthText.textContent = hpText;

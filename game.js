@@ -1380,7 +1380,10 @@
         else if (streakKills === 3) { killReason = 'TRIPLE KILL'; killStyle = 350; }
         else if (streakKills > 3) { killReason = 'MULTIKILL'; killStyle = 500; }
 
-        if (currentWeapon === 3) {
+        if (bullet && bullet.isUltraricoshot) {
+            killReason = 'ULTRARICOSHOT';
+            killStyle += 250;
+        } else if (bullet && bullet.isRailgun) {
             killReason = 'CONDUCTOR';
             killStyle += 150;
         } else if (bullet && (bullet.isCoinParried || bullet.isParried)) {
@@ -1392,9 +1395,12 @@
         } else if (bullet && bullet.isCoinRicochet) {
             killReason = (bullet.chainCount || 1) > 1 ? 'COIN CHAIN' : 'RICOSHOT';
             killStyle += (bullet.chainCount || 1) > 1 ? 140 : 90;
-        } else if (currentWeapon === 1 && Math.hypot(e.x - player.x, e.y - player.y) < 75) {
+        } else if (bullet && bullet.isProBoosted) {
             killReason = 'PROJECTILE BOOST';
-            killStyle += 180;
+            killStyle += 220;
+        } else if (bullet && bullet.isShotgun && Math.hypot(e.x - player.x, e.y - player.y) < 75) {
+            killReason = 'POINT BLANK';
+            killStyle += 120;
         }
 
         if (e.buffed) {
@@ -1428,6 +1434,11 @@
                 const other = enemies[j];
                 if (other.exploded) continue;
                 if (Math.hypot(other.x - ex.x, other.y - ex.y) <= ex.radius + other.radius) {
+                    // В ULTRAKILL Malicious Face (Maurice) невосприимчив к урону от взрывов
+                    if (other.type === 'boss' && other.bossKind !== 'cerberus') {
+                        createParticles(other.x, other.y, 6, '#aaaaaa', 2, 5, 1, 5, 6, 12);
+                        continue;
+                    }
                     other.health -= ex.enemyDamage;
                     spawnBlood(other.x, other.y, 5, 1.3);
                     if (other.health <= 0) {
@@ -1986,6 +1997,35 @@
             }
         }
 
+        // 2.5. PROJECTILE BOOST — удар кулаком по своей картечи дробовика (взрывной выстрел, как в ULTRAKILL)
+        if (!parried) {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                if (!b.isShotgun || b.isProBoosted) continue;
+                if (Math.hypot(b.x - player.x, b.y - player.y) <= PUNCH_RADIUS) {
+                    if (angleDiff(Math.atan2(b.y - player.y, b.x - player.x), player.angle) < 1.35) {
+                        parried = true;
+                        b.vx = Math.cos(player.angle) * 32;
+                        b.vy = Math.sin(player.angle) * 32;
+                        b.damage = 110;
+                        b.size = 13;
+                        b.color = '#ffaa33';
+                        b.life = 90;
+                        b.trail = true;
+                        b.isProBoosted = true;
+                        addStylePoints(220, 'PROJECTILE BOOST');
+                        screenShake = 14;
+                        freezeFrames = 3;
+                        flashActive = 6;
+                        sfx.parry(false);
+                        spawnFloatingText(b.x, b.y - 22, 'PRO BOOST!', '#ffaa33', 18, 46);
+                        createParticles(b.x, b.y, 22, '#ffaa33', 4, 11, 3, 12, 10, 22);
+                        break;
+                    }
+                }
+            }
+        }
+
         // 3. Урон врагам кулаком
         let hitEnemy = false;
         for (let j = enemies.length - 1; j >= 0; j--) {
@@ -2194,6 +2234,8 @@
                         life: 95,
                         trail: Boolean(weapon.trail),
                         piercing: Boolean(weapon.piercing),
+                        isRailgun: weapon.id === 3,
+                        isShotgun: weapon.id === 1,
                         hitList: new Set()
                     });
                 }
@@ -2263,6 +2305,8 @@
         // Движение пуль и рикошет / SPLITSHOT / цепь от монет
         for (let i = bullets.length - 1; i >= 0; i--) {
             const b = bullets[i];
+            const prevX = b.x;
+            const prevY = b.y;
             b.x += b.vx * dt;
             b.y += b.vy * dt;
             b.life -= dt;
@@ -2272,15 +2316,20 @@
                 for (let j = coins.length - 1; j >= 0; j--) {
                     const c = coins[j];
                     if (c.dead) continue;
-                    if (Math.hypot(b.x - c.x, b.y - c.y) < c.size + b.size + 18) {
+                    if (pointToSegmentDist(c.x, c.y, prevX, prevY, b.x, b.y) < c.size + b.size + 18) {
                         hitCoin = true;
                         const wasSplitReady = Boolean(c.splitReady);
+                        const wasRailgun = Boolean(b.isRailgun);
                         const prevChain = b.isCoinRicochet ? (b.chainCount || 1) : 0;
                         const chainCount = prevChain + 1;
-                        b.damage = prevChain > 0 ? Math.round(b.damage * 1.5) : b.damage * 2;
+                        b.damage = prevChain > 0
+                            ? Math.round(b.damage * 1.5)
+                            : (wasRailgun ? Math.round(b.damage * 2.2) : b.damage * 2);
                         b.isCoinRicochet = true;
                         b.chainCount = chainCount;
-                        b.color = '#ffffff';
+                        // Сброс hitList при рикошете рейлгана позволяет пробить того же врага повторно (Railcoin!)
+                        if (wasRailgun && b.hitList) b.hitList = new Set();
+                        b.color = wasRailgun ? '#88ffff' : '#ffffff';
                         b.size += 3;
                         const hitX = c.x;
                         const hitY = c.y;
@@ -2297,11 +2346,39 @@
                             b.vy = Math.sin(cAng) * chainSpeed;
                             b.life = 100;
                             b.skipCoinsOnce = true;
-                            createParticles(hitX, hitY, 26, '#ffff88', 4, 12, 5, 16, 10, 28);
-                            screenShake = Math.max(screenShake, 11);
+                            if (wasRailgun) b.isUltraricoshot = true;
+                            createParticles(hitX, hitY, 26, wasRailgun ? '#88ffff' : '#ffff88', 4, 12, 5, 16, 10, 28);
+                            screenShake = Math.max(screenShake, wasRailgun ? 16 : 11);
                             sfx.coinRicochet(true);
-                            addStylePoints(120, 'COIN CHAIN');
-                            spawnFloatingText(hitX, hitY - 22, chainCount > 1 ? `CHAIN ×${chainCount}!` : 'CHAIN!', '#ffff66', 20, 48);
+                            addStylePoints(wasRailgun ? 250 : 120, wasRailgun ? 'ULTRARICOSHOT' : 'COIN CHAIN');
+                            spawnFloatingText(
+                                hitX, hitY - 22,
+                                wasRailgun ? 'ULTRARICOSHOT!' : (chainCount > 1 ? `CHAIN ×${chainCount}!` : 'CHAIN!'),
+                                wasRailgun ? '#88ffff' : '#ffff66',
+                                wasRailgun ? 22 : 20, 48
+                            );
+                        } else if (wasRailgun) {
+                            const targetE = findNearestCoinTarget(hitX, hitY, null, 1100);
+                            b.x = hitX;
+                            b.y = hitY;
+                            b.trail = true;
+                            b.piercing = true;
+                            b.isUltraricoshot = true;
+                            if (targetE) {
+                                const angle = Math.atan2(targetE.y - hitY, targetE.x - hitX);
+                                const speed = Math.max(baseSpeed * 1.15, 65);
+                                b.vx = Math.cos(angle) * speed;
+                                b.vy = Math.sin(angle) * speed;
+                                b.life = 110;
+                            }
+                            createParticles(hitX, hitY, 38, '#88ffff', 5, 16, 5, 18, 12, 32);
+                            createParticles(hitX, hitY, 18, '#ffffaa', 4, 11, 4, 14, 10, 24);
+                            screenShake = Math.max(screenShake, 18);
+                            freezeFrames = 4;
+                            flashActive = Math.max(flashActive, 6);
+                            sfx.coinRicochet(true);
+                            addStylePoints(250, 'ULTRARICOSHOT');
+                            spawnFloatingText(hitX, hitY - 24, 'ULTRARICOSHOT!', '#88ffff', 22, 56);
                         } else if (wasSplitReady) {
                             const speed = Math.max(baseSpeed * 1.6, 36);
                             const target1 = findNearestCoinTarget(hitX, hitY, null, 950);
@@ -2346,6 +2423,9 @@
                                 trail: true,
                                 piercing: Boolean(b.piercing),
                                 hitList: new Set(),
+                                isRailgun: Boolean(b.isRailgun),
+                                isShotgun: Boolean(b.isShotgun),
+                                isUltraricoshot: Boolean(b.isUltraricoshot),
                                 isCoinRicochet: true,
                                 isSplitshot: true,
                                 chainCount,
@@ -2781,8 +2861,8 @@
                         player.invincible = 55;
                         sfx.playerHit();
                         createExplosion(e.x, e.y);
-                        player.x += (edx / dist) * 20;
-                        player.y += (edy / dist) * 20;
+                        player.x = Math.max(player.radius, Math.min(WIDTH - player.radius, player.x + (edx / dist) * 20));
+                        player.y = Math.max(player.radius, Math.min(HEIGHT - player.radius, player.y + (edy / dist) * 20));
                         if (player.health <= 0) endGame();
                     }
                 }
@@ -2803,6 +2883,16 @@
                         spawnBlood(b.x, b.y, 4, 1.2);
                         createParticles(b.x, b.y, 18, b.color, 4, 12, 2, 10, 10, 28);
                         if (e.health > 0) sfx.enemyHit();
+
+                        if (b.isProBoosted) {
+                            pendingExplosions.push({
+                                x: b.x, y: b.y,
+                                radius: 115,
+                                enemyDamage: 90,
+                                playerDamage: 0,
+                                fromPunch: true
+                            });
+                        }
 
                         // Отскок пробитой кулаком монеты вверх от врага (высота падает при повторах, как в ULTRAKILL)
                         if (b.isCoinParried && !b.bouncedBack) {

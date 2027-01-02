@@ -76,9 +76,13 @@
 
     /* ==================== КОНСТАНТЫ И КОНФИГ ==================== */
     const MAX_PARTICLES = 420;
-    const PUNCH_COOLDOWN = 320;
+    const PUNCH_COOLDOWN = 440;
+    const PARRY_COOLDOWN = 280;
     const PUNCH_DURATION = 160;
-    const PUNCH_RADIUS = 135;
+    const PUNCH_RADIUS = 102;
+    const PARRY_HEAL = 50;
+    const PARRY_HEAL_REPEAT = 25;
+    const PARRY_HEAL_CD_MS = 2200;
 
     // TEST-ФЛАГ: выключен в живой игре!
     // Пока false, на 10-й волне по-прежнему спавнится временный ENRAGED Malicious Face.
@@ -206,7 +210,8 @@
         health: 280,
         maxHealth: 280,
         angle: 0,
-        invincible: 0
+        invincible: 0,
+        lastParryAt: 0
     };
 
     const hook = {
@@ -1251,8 +1256,8 @@
                     player.health -= (28 + e.bossTier * 4);
                     player.invincible = 50;
                     sfx.playerHit();
-                    player.x += nx * 36;
-                    player.y += ny * 36;
+                    player.x = Math.max(player.radius, Math.min(WIDTH - player.radius, player.x + nx * 36));
+                    player.y = Math.max(player.radius, Math.min(HEIGHT - player.radius, player.y + ny * 36));
                     if (player.health <= 0) endGame();
                 }
                 e.lastStomp = now;
@@ -1692,6 +1697,7 @@
         player.health = player.maxHealth;
         player.angle = 0;
         player.invincible = 0;
+        player.lastParryAt = 0;
 
         pedestalX = WIDTH * 0.72;
         pedestalY = HEIGHT * 0.48;
@@ -1854,6 +1860,7 @@
             if (coinPool.lastThrow > 0) coinPool.lastThrow += pauseDuration;
             if (punchCooldownEnd) punchCooldownEnd += pauseDuration;
             if (punchActive) punchActive += pauseDuration;
+            if (player.lastParryAt) player.lastParryAt += pauseDuration;
             if (lastKillTime) lastKillTime += pauseDuration;
 
             lastFrameTime = performance.now();
@@ -1900,39 +1907,51 @@
 
         let parried = false;
 
-        // 1. Парирование вражеских снарядов
+        // 1. Парирование ближайшего вражеского снаряда (ровно 1 за удар — без стака +300/+500 HP с веера)
+        let bestBulletIdx = -1;
+        let bestBulletDist = Infinity;
         for (let i = enemyBullets.length - 1; i >= 0; i--) {
             const b = enemyBullets[i];
-            if (Math.hypot(b.x - player.x, b.y - player.y) <= PUNCH_RADIUS) {
-                if (angleDiff(Math.atan2(b.y - player.y, b.x - player.x), player.angle) < 1.45) {
-                    parried = true;
-                    bullets.push({
-                        x: b.x, y: b.y,
-                        vx: Math.cos(player.angle) * 34,
-                        vy: Math.sin(player.angle) * 34,
-                        damage: 160,
-                        size: 14,
-                        color: '#ffffff',
-                        life: 120,
-                        trail: true,
-                        piercing: true,
-                        hitList: new Set(),
-                        isParried: true
-                    });
-
-                    enemyBullets.splice(i, 1);
-                    player.health = Math.min(player.maxHealth, player.health + 100);
-                    screenShake = 22;
-                    addStylePoints(500, 'PARRY');
-                    freezeFrames = 7;
-                    flashActive = 12;
-                    sfx.parry(false);
-                    spawnFloatingText((b.x + player.x) * 0.5, (b.y + player.y) * 0.5 - 26, 'PARRY!', '#ffffff', 22, 56);
-
-                    createParticles(b.x, b.y, 40, '#ffffff', 5, 14, 4, 16, 15, 30);
-                    createParticles(b.x, b.y, 25, '#ffff00', 3, 10, 6, 20, 10, 25);
+            const d = Math.hypot(b.x - player.x, b.y - player.y);
+            if (d <= PUNCH_RADIUS && d < bestBulletDist) {
+                if (angleDiff(Math.atan2(b.y - player.y, b.x - player.x), player.angle) < 1.05) {
+                    bestBulletDist = d;
+                    bestBulletIdx = i;
                 }
             }
+        }
+        if (bestBulletIdx !== -1) {
+            const b = enemyBullets[bestBulletIdx];
+            parried = true;
+            bullets.push({
+                x: b.x, y: b.y,
+                vx: Math.cos(player.angle) * 34,
+                vy: Math.sin(player.angle) * 34,
+                damage: 160,
+                size: 14,
+                color: '#ffffff',
+                life: 120,
+                trail: true,
+                piercing: true,
+                hitList: new Set(),
+                isParried: true
+            });
+
+            enemyBullets.splice(bestBulletIdx, 1);
+            const healAmt = (player.lastParryAt > 0 && (now - player.lastParryAt) < PARRY_HEAL_CD_MS)
+                ? PARRY_HEAL_REPEAT
+                : PARRY_HEAL;
+            player.health = Math.min(player.maxHealth, player.health + healAmt);
+            player.lastParryAt = now;
+            screenShake = 22;
+            addStylePoints(500, 'PARRY');
+            freezeFrames = 7;
+            flashActive = 12;
+            sfx.parry(false);
+            spawnFloatingText((b.x + player.x) * 0.5, (b.y + player.y) * 0.5 - 26, `PARRY! +${healAmt}`, '#ffffff', 22, 56);
+
+            createParticles(b.x, b.y, 40, '#ffffff', 5, 14, 4, 16, 15, 30);
+            createParticles(b.x, b.y, 25, '#ffff00', 3, 10, 6, 20, 10, 25);
         }
 
         // 2. Парирование монеты (с цепью по другим монетам и отскоком вверх от врага, как в ULTRAKILL)
@@ -1941,7 +1960,7 @@
                 const c = coins[i];
                 if (c.dead) continue;
                 if (Math.hypot(c.x - player.x, c.y - player.y) <= PUNCH_RADIUS) {
-                    if (angleDiff(Math.atan2(c.y - player.y, c.x - player.x), player.angle) < 1.45) {
+                    if (angleDiff(Math.atan2(c.y - player.y, c.x - player.x), player.angle) < 1.25) {
                         parried = true;
                         const hitX = c.x;
                         const hitY = c.y;
@@ -2003,7 +2022,7 @@
                 const b = bullets[i];
                 if (!b.isShotgun || b.isProBoosted) continue;
                 if (Math.hypot(b.x - player.x, b.y - player.y) <= PUNCH_RADIUS) {
-                    if (angleDiff(Math.atan2(b.y - player.y, b.x - player.x), player.angle) < 1.35) {
+                    if (angleDiff(Math.atan2(b.y - player.y, b.x - player.x), player.angle) < 1.18) {
                         parried = true;
                         b.vx = Math.cos(player.angle) * 32;
                         b.vy = Math.sin(player.angle) * 32;
@@ -2031,7 +2050,7 @@
         for (let j = enemies.length - 1; j >= 0; j--) {
             const e = enemies[j];
             if (Math.hypot(e.x - player.x, e.y - player.y) <= PUNCH_RADIUS) {
-                if (angleDiff(Math.atan2(e.y - player.y, e.x - player.x), player.angle) < 1.3) {
+                if (angleDiff(Math.atan2(e.y - player.y, e.x - player.x), player.angle) < 1.15) {
                     hitEnemy = true;
                     e.health -= 65;
                     const kb = e.type === 'boss' ? 8 : 38;
@@ -2055,10 +2074,12 @@
         }
         if (pendingExplosions.length > 0) processPendingExplosions(now);
 
-        if (hitEnemy && !parried) {
+        if (parried) {
+            punchCooldownEnd = now + PARRY_COOLDOWN;
+        } else if (hitEnemy) {
             screenShake = Math.max(screenShake, 6);
             sfx.punchHit();
-        } else if (!parried) {
+        } else {
             sfx.punchSwing();
         }
     }
